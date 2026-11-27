@@ -1,4 +1,5 @@
 import { formatClockTime, formatDateTime, type DateFormat } from './date-format';
+import { t as tNow } from './i18n';
 import {
   scheduleLabel as sharedScheduleLabel,
   type ScheduleFrequency,
@@ -18,14 +19,14 @@ export function scheduleExpression(
 ) {
   if (frequency === 'custom') {
     if (original) return original;
-    throw new Error('Choose how often this schedule repeats.');
+    throw new Error(tNow('schedule.chooseRepeat'));
   }
   const match = /^(\d{2}):(\d{2})$/.exec(time);
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59)
-    throw new Error('Choose a valid time.');
-  if (frequency === 'weekly' && !/^[0-6]$/.test(day)) throw new Error('Choose a day of the week.');
+    throw new Error(tNow('schedule.chooseValidTime'));
+  if (frequency === 'weekly' && !/^[0-6]$/.test(day)) throw new Error(tNow('schedule.chooseWeekDay'));
   if (frequency === 'monthly' && !/^([1-9]|[12]\d|3[01])$/.test(day))
-    throw new Error('Choose a day of the month.');
+    throw new Error(tNow('schedule.chooseMonthDay'));
   const weekday =
     frequency === 'weekly'
       ? day
@@ -61,11 +62,11 @@ export function scheduleLocalTime(value: string, timeZone: string) {
 
 export function scheduleRunAt(date: string, time: string, timeZone: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time))
-    throw new Error('Choose a date and time.');
+    throw new Error(tNow('schedule.chooseDateTime'));
   const wallTime = `${date}T${time}:00.000Z`;
   const reference = Date.parse(wallTime);
   if (!Number.isFinite(reference) || new Date(reference).toISOString() !== wallTime)
-    throw new Error('Choose a valid date and time.');
+    throw new Error(tNow('schedule.chooseValidDateTime'));
   const offsets = new Set<number>();
   for (const hours of [-36, 0, 36]) {
     const instant = reference + hours * 3_600_000;
@@ -81,8 +82,8 @@ export function scheduleRunAt(date: string, time: string, timeZone: string) {
   if (matches.length !== 1)
     throw new Error(
       matches.length
-        ? 'This time occurs twice because the clocks change. Choose another time.'
-        : 'This time does not exist because the clocks change. Choose another time.',
+        ? tNow('schedule.timeOccursTwice')
+        : tNow('schedule.timeDoesNotExist'),
     );
   return matches[0];
 }
@@ -92,6 +93,6 @@ export function scheduleDate(value: string, timeZone: string, format?: DateForma
     if (!Number.isFinite(Date.parse(value))) throw new Error();
     return formatDateTime(value, format, { timeZone });
   } catch {
-    return 'Time unavailable';
+    return tNow('schedule.timeUnavailable');
   }
 }

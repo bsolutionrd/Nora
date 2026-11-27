@@ -12,6 +12,7 @@ import {
   Input,
   Notice,
 } from './ui';
+import { useT } from '../lib/i18n';
 
 export function ManualMcpDialog({
   onClose,
@@ -22,6 +23,7 @@ export function ManualMcpDialog({
   onCreated(id: string): void;
   returnFocus(): HTMLElement | null;
 }) {
+  const t = useT();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [auth, setAuth] = useState('oauth');
@@ -73,21 +75,21 @@ export function ManualMcpDialog({
             <Link2 size={24} aria-hidden="true" />
           </span>
           <div>
-            <DialogTitle>Connect an MCP server</DialogTitle>
-            <DialogDescription>Add a server to use its tools in Nod.</DialogDescription>
+            <DialogTitle>{t('apps.manualMcp.connectTitle')}</DialogTitle>
+            <DialogDescription>{t('apps.manualMcp.addServer')}</DialogDescription>
           </div>
         </div>
         <form onSubmit={(event) => void submit(event)} autoComplete="off">
-          <Field label="Name">
+          <Field label={t('common.name')}>
             <Input
               name="name"
-              placeholder="My workspace"
+              placeholder={t('apps.manualMcp.myWorkspace')}
               required
               maxLength={80}
               disabled={saving}
             />
           </Field>
-          <Field label="Server URL">
+          <Field label={t('apps.manualMcp.serverUrl')}>
             <Input
               name="endpoint"
               placeholder="https://example.com/mcp"
@@ -97,7 +99,7 @@ export function ManualMcpDialog({
               disabled={saving}
             />
           </Field>
-          <Field label="Authentication">
+          <Field label={t('apps.manualMcp.authentication')}>
             <select
               className="input"
               name="auth"
@@ -105,9 +107,9 @@ export function ManualMcpDialog({
               onChange={(event) => setAuth(event.target.value)}
               disabled={saving}
             >
-              <option value="oauth">Sign in through your browser</option>
-              <option value="bearer">Access token</option>
-              <option value="x-api-key">API key</option>
+              <option value="oauth">{t('apps.manualMcp.signInBrowser')}</option>
+              <option value="bearer">{t('apps.manualMcp.accessToken')}</option>
+              <option value="x-api-key">{t('apps.manualMcp.apiKey')}</option>
             </select>
           </Field>
           {auth === 'oauth' && (
@@ -117,12 +119,12 @@ export function ManualMcpDialog({
                 onChange={(event) => setClientIdRequired(event.target.checked)}
                 disabled={saving}
               />
-              <span>This server requires a client ID</span>
+              <span>{t('apps.manualMcp.requiresClientId')}</span>
             </label>
           )}
           {error && <Notice>{error}</Notice>}
           <Button type="submit" disabled={saving}>
-            {saving ? 'Checking server…' : 'Continue'}
+            {saving ? t('apps.manualMcp.checking') : t('common.continue')}
           </Button>
         </form>
       </DialogContent>

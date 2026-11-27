@@ -8,6 +8,7 @@ import {
   usesTwelveHourClock,
   type DateFormat,
 } from '../lib/date-format';
+import { useT } from '../lib/i18n';
 
 type Segment = 'hours' | 'minutes';
 type TimePickerProps = {
@@ -63,6 +64,7 @@ export function TimePicker({
   changed = false,
   savedValue,
 }: TimePickerProps) {
+  const t = useT();
   const twelveHour = usesTwelveHourClock(format);
   const hintId = useId();
   const editedId = useId();
@@ -159,9 +161,9 @@ export function TimePicker({
     setAnnouncement(
       fullTime
         ? twelveHour
-          ? 'Enter a valid 12-hour time, such as 9:30 AM.'
-          : 'Enter a valid 24-hour time, such as 09:30.'
-        : `${segment === 'hours' ? (twelveHour ? 'Hours must be from 1 to 12' : 'Hours must be from 00 to 23') : 'Minutes must be from 00 to 59'}. Your time is unchanged.`,
+          ? t('timePicker.valid12')
+          : t('timePicker.valid24')
+        : `${segment === 'hours' ? (twelveHour ? t('timePicker.hours12') : t('timePicker.hours24')) : t('timePicker.minutes')}${t('timePicker.unchanged')}`,
     );
     selectAfterRender(segment);
   }
@@ -256,7 +258,10 @@ export function TimePicker({
         spellCheck={false}
         disabled={disabled}
         value={draft[segment]}
-        aria-label={`${label} ${segment}`}
+        aria-label={t('timePicker.segmentLabel', {
+          label,
+          segment: t(segment === 'hours' ? 'timePicker.hoursWord' : 'timePicker.minutesWord'),
+        })}
         aria-valuemin={segment === 'hours' && twelveHour ? 1 : 0}
         aria-valuemax={segment === 'hours' ? (twelveHour ? 12 : 23) : 59}
         aria-valuenow={
@@ -306,7 +311,7 @@ export function TimePicker({
           {label}
         </label>
         <span className="settings-time-edited" id={editedId}>
-          {changed ? (saved ? `Was ${formatClockTime(saved, format)}` : 'Edited') : ''}
+          {changed ? (saved ? t('timePicker.was', { time: formatClockTime(saved, format) }) : t('timePicker.edited')) : ''}
         </span>
       </div>
       <div
@@ -328,15 +333,15 @@ export function TimePicker({
             size="sm"
             className="settings-time-period"
             disabled={disabled}
-            aria-label={`${label} period: ${shownPeriod}. Switch to ${shownNextPeriod}`}
-            title={`Switch to ${shownNextPeriod}`}
+            aria-label={t('timePicker.periodLabel', { label, period: shownPeriod, next: shownNextPeriod })}
+            title={t('timePicker.switchTo', { period: shownNextPeriod })}
             onClick={() => accept(nextPeriodTime)}
           >
             {shownPeriod}
           </Button>
         )}
         <ActionMenu
-          label={`Choose ${label.toLowerCase()} time`}
+          label={t('timePicker.chooseTime', { label: label.toLowerCase() })}
           contentClassName="settings-time-menu"
           open={open}
           onOpenChange={setOpen}
@@ -346,7 +351,7 @@ export function TimePicker({
               variant="ghost"
               size="icon"
               className="settings-time-toggle"
-              title={disabled ? undefined : `Choose ${label.toLowerCase()} time`}
+              title={disabled ? undefined : t('timePicker.chooseTime', { label: label.toLowerCase() })}
               disabled={disabled}
             >
               <ChevronDown size={14} aria-hidden="true" />
@@ -372,10 +377,8 @@ export function TimePicker({
         </ActionMenu>
       </div>
       <span className="sr-only" id={hintId}>
-        {twelveHour
-          ? '12-hour time. Type hours and minutes, then choose AM or PM. '
-          : '24-hour time. Type hours and minutes. '}
-        Up and down change the value; left and right move between hours and minutes.
+        {twelveHour ? t('timePicker.hint12') : t('timePicker.hint24')}
+        {t('timePicker.hintKeys')}
       </span>
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}

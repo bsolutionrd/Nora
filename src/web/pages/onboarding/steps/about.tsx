@@ -26,6 +26,7 @@ import { Check, Pencil, X } from '../../../components/icons';
 import { prefersReducedMotion, Rise } from '../../../components/motion';
 import { Notice } from '../../../components/ui';
 import { api, ApiError, errorMessage } from '../../../lib/api';
+import { useT } from '../../../lib/i18n';
 import { analyticsForCurrentSession } from '../../../lib/analytics';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages, useReveal } from '../motion';
@@ -38,14 +39,6 @@ type State = {
   profile: OnboardingProfile;
   editing: 'roles' | 'jobs' | null;
   canContinue: boolean;
-};
-
-const prompts: Record<Question, string> = {
-  scope: 'Where would you like my help?',
-  roles: 'What do you do?',
-  whoFor: 'Who is it for?',
-  size: 'How big is your company?',
-  jobs: 'What would you like to take off your plate?',
 };
 
 const fresh: State = {
@@ -171,11 +164,12 @@ function Other({
   onEnter(): void;
   onAction(): void;
 }) {
+  const t = useT();
   if (!open)
     return (
       <button type="button" className="ob-chip" onClick={onOpen}>
         <Pencil size={16} aria-hidden="true" />
-        Something else
+        {t('onboarding.about.somethingElse')}
       </button>
     );
   return (
@@ -183,8 +177,8 @@ function Other({
       <Pencil size={16} aria-hidden="true" />
       <input
         type="text"
-        aria-label="Something else"
-        placeholder="Something else"
+        aria-label={t('onboarding.about.somethingElse')}
+        placeholder={t('onboarding.about.somethingElse')}
         value={value}
         maxLength={profileTextChars}
         autoFocus
@@ -201,7 +195,7 @@ function Other({
       <button
         type="button"
         className="ob-chip-action"
-        aria-label="Clear something else"
+        aria-label={t('onboarding.about.clearSomethingElse')}
         onClick={onAction}
       >
         <X size={16} aria-hidden="true" />
@@ -211,12 +205,13 @@ function Other({
 }
 
 function Reply({ text, onEdit, disabled }: { text: string; onEdit(): void; disabled?: boolean }) {
+  const t = useT();
   return (
     <div className="ob-reply">
       <button
         type="button"
         className="ob-reply-edit"
-        aria-label="Edit answer"
+        aria-label={t('onboarding.about.editAnswer')}
         onClick={onEdit}
         disabled={disabled}
       >
@@ -230,6 +225,14 @@ function Reply({ text, onEdit, disabled }: { text: string; onEdit(): void; disab
 }
 
 export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps) {
+  const t = useT();
+  const prompts: Record<Question, string> = {
+    scope: t('onboarding.about.prompt.scope'),
+    roles: t('onboarding.about.prompt.roles'),
+    whoFor: t('onboarding.about.prompt.whoFor'),
+    size: t('onboarding.about.prompt.size'),
+    jobs: t('onboarding.about.prompt.jobs'),
+  };
   const [restored] = useState(restore);
   const [state, setState] = useState<State>(() => restored ?? fresh);
   const [typing, setTyping] = useState(false);
@@ -477,15 +480,14 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           ...(first
             ? [
                 <Bubble>
-                  <strong>Tell me a bit about yourself so I can help from day one.</strong>
-                  {usageShared &&
-                    ' I also share your answers with the Nod team to improve Nod. You can turn that off in Settings.'}
+                  <strong>{t('onboarding.about.intro')}</strong>
+                  {usageShared && t('onboarding.about.introShare')}
                 </Bubble>,
               ]
             : []),
           <Bubble>
             <strong>{prompts[question]}</strong>
-            {(question === 'roles' || question === 'jobs') && ' Pick as many as you like.'}
+            {(question === 'roles' || question === 'jobs') && t('onboarding.about.pickMany')}
           </Bubble>,
         ]}
       />,
@@ -501,7 +503,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
     turns.push(
       <Reply
         key={`${question}-answered`}
-        text={answer(question, profile) ?? 'Skipped'}
+        text={answer(question, profile) ?? t('onboarding.about.skipped')}
         onEdit={() => edit(question)}
         disabled={saving}
       />,
@@ -542,9 +544,11 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
               : undefined
             : () => skip(current)
         }
-        skipLabel={current === 'done' ? 'Retry sharing' : 'Not now'}
+        skipLabel={current === 'done' ? t('onboarding.about.retrySharing') : t('onboarding.notNow')}
         onNext={ready}
-        nextLabel={canContinue ? 'Continue without retrying' : 'Continue'}
+        nextLabel={
+          canContinue ? t('onboarding.about.continueWithoutRetrying') : t('common.continue')
+        }
         busy={saving}
       />
     </section>

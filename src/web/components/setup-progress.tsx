@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NodGlyph } from './motion';
 import { desktopRuntimeAvailable } from '../lib/desktop';
+import { useT } from '../lib/i18n';
 
 function useUnchanged(value: number | undefined, milliseconds: number) {
   const [unchanged, setUnchanged] = useState<number>();
@@ -46,6 +47,7 @@ export function SetupProgress({
   footer?: ReactNode;
   local?: boolean;
 }) {
+  const t = useT();
   const panel = useRef<HTMLElement>(null);
   const fraction =
     typeof progress === 'number' && Number.isFinite(progress) && !error
@@ -89,7 +91,7 @@ export function SetupProgress({
         {fraction !== undefined && (
           <progress
             className="setup-progress-download"
-            aria-label="Download progress"
+            aria-label={t('setup.downloadProgress')}
             aria-valuetext={line}
             max={1}
             value={fraction}
@@ -99,7 +101,7 @@ export function SetupProgress({
       </div>
       <footer className="setup-progress-footer">
         <p className="setup-progress-note">
-          Your workspace, browser and data stay on {local ? 'this computer' : 'your server'}. Your
+          Your workspace, browser and data stay on {local ? t('setup.thisComputer') : t('setup.yourServer')}. Your
           chosen AI providers process requests; browsing and connected apps contact external
           services.
         </p>

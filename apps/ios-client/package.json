@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/core":"8.6.3","@capacitor/ios":"8.6.3"},"description":"Cliente iOS de Nora: conecta con el servidor local Nora y carga su web UI.","devDependencies":{"@capacitor/cli":"8.6.3","typescript":"^5.9.0"},"name":"nora-ios-client","private":true,"scripts":{"open":"npx cap open ios","sync":"npx cap sync ios"},"version":"1.0.0"}

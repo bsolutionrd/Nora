@@ -3,6 +3,7 @@ import type { FeedbackReceipt, StartupFeedbackContext } from '../../src/shared/f
 import { feedbackLimits } from '../../src/shared/feedback';
 import { Button, Dialog, DialogContent, DialogTitle } from '../../src/web/components/ui';
 import './feedback.css';
+import { useT } from '../../src/web/lib/i18n';
 
 export type StartupFeedbackDesktop = {
   openStartupFeedback(): Promise<void>;
@@ -26,6 +27,7 @@ export function StartupFeedback({
   desktop: StartupFeedbackDesktop;
   onClose(): void;
 }) {
+  const t = useT();
   const [context, setContext] = useState<Context>();
   const [feedback, setFeedback] = useState('');
   const [includeReport, setIncludeReport] = useState(true);
@@ -36,6 +38,13 @@ export function StartupFeedback({
   const pending = useRef(false);
   const active = useRef(true);
   const httpStatus = receipt?.httpStatus ? ` (HTTP ${receipt.httpStatus})` : '';
+  const reviewHint = review
+    ? t(
+        review.content
+          ? 'setup.feedback.reviewWithReport'
+          : 'setup.feedback.reviewDescriptionOnly',
+      ).split('{send}')
+    : [];
 
   useEffect(() => {
     void run(loadContext);
@@ -78,7 +87,7 @@ export function StartupFeedback({
       await action();
     } catch (cause) {
       if (active.current)
-        setError(cause instanceof Error ? cause.message : 'The report action failed.');
+        setError(cause instanceof Error ? cause.message : t('setup.feedback.actionFailed'));
     } finally {
       pending.current = false;
       if (active.current) setBusy(false);
@@ -101,15 +110,15 @@ export function StartupFeedback({
       }}
     >
       <DialogContent className="startup-feedback" aria-describedby={undefined} aria-busy={busy}>
-        <DialogTitle>Report a startup bug</DialogTitle>
-        <p>Nod can send this report while its background service is stopped.</p>
+        <DialogTitle>{t('setup.feedback.title')}</DialogTitle>
+        <p>{t('setup.feedback.stoppedService')}</p>
         {context && (
           <p>
-            Recipient:{' '}
+            {t('setup.feedback.recipient')}{' '}
             <strong>
               {context.recipient === 'n8n'
-                ? 'The Nod team at n8n'
-                : context.recipient || 'Reports are turned off'}
+                ? t('setup.feedback.nodTeam')
+                : context.recipient || t('setup.feedback.reportsOff')}
             </strong>
             .
           </p>
@@ -117,13 +126,12 @@ export function StartupFeedback({
         {context?.recovery && (
           <p role="alert">
             {context.recovery.message}{' '}
-            {context.recovery.canPreserve &&
-              'The previous report may already have been sent. Starting a new report can create a duplicate. Nod will first keep a local copy of the unreadable saved status.'}
+            {context.recovery.canPreserve && t('setup.feedback.recoveryNote')}
           </p>
         )}
         {!receipt && (
           <>
-            <label htmlFor="startup-feedback-text">What happened?</label>
+            <label htmlFor="startup-feedback-text">{t('setup.feedback.whatHappened')}</label>
             <textarea
               id="startup-feedback-text"
               rows={4}
@@ -145,25 +153,22 @@ export function StartupFeedback({
                   setReview(undefined);
                 }}
               />
-              Include startup report
+              {t('setup.feedback.includeReport')}
             </label>
-            <p>
-              The startup report includes technical states, counts and error codes. It omits log
-              text and personal details. Review it before sending. Chat and app content are not
-              collected.
-            </p>
+            <p>{t('setup.feedback.reportIncludes')}</p>
             {review?.content && (
               <>
-                <label htmlFor="startup-feedback-report">Exact report attachment</label>
+                <label htmlFor="startup-feedback-report">
+                  {t('setup.feedback.exactAttachment')}
+                </label>
                 <textarea id="startup-feedback-report" rows={12} readOnly value={review.content} />
               </>
             )}
             {review && (
               <p>
-                {review.content
-                  ? 'Check your description and the report.'
-                  : 'Check your description.'}{' '}
-                Only <strong>Send report</strong> sends {review.content ? 'them' : 'it'}.
+                {reviewHint[0]}
+                <strong>{t('feedback.sendReport')}</strong>
+                {reviewHint[1] ?? ''}
               </p>
             )}
           </>
@@ -171,22 +176,25 @@ export function StartupFeedback({
         {receipt && (
           <p role="status">
             {receipt.status === 'submitted'
-              ? 'Your report was sent.'
+              ? t('setup.feedback.sent')
               : receipt.status === 'partial'
-                ? 'Sent without the diagnostic report.'
+                ? t('setup.feedback.sentPartial')
                 : receipt.status === 'rejected'
-                  ? `The collector rejected the report${httpStatus}. ${receipt.message || 'You can edit it and try again.'}`
-                  : `The send result is unknown${httpStatus}. Check its status before sending another report.`}
+                  ? t('setup.feedback.rejected', {
+                      status: httpStatus,
+                      hint: receipt.message || t('setup.feedback.editAndRetry'),
+                    })
+                  : t('setup.feedback.unknownResult', { status: httpStatus })}
           </p>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="startup-feedback-actions">
           <Button type="button" variant="outline" disabled={busy} onClick={close}>
-            Close
+            {t('common.close')}
           </Button>
           {(!context || context.recovery) && !busy && (
             <Button type="button" onClick={() => void run(loadContext)}>
-              {context?.recovery ? 'Retry saved status' : 'Try again'}
+              {context?.recovery ? t('setup.feedback.retrySaved') : t('common.tryAgain')}
             </Button>
           )}
           {context?.recovery?.canPreserve && (
@@ -200,7 +208,7 @@ export function StartupFeedback({
                 })
               }
             >
-              Start a new report
+              {t('setup.feedback.startNew')}
             </Button>
           )}
           {receipt?.status === 'partial' && receipt.canRetryAttachments && (
@@ -223,7 +231,7 @@ export function StartupFeedback({
                 })
               }
             >
-              Send the report again
+              {t('bugReport.sendAgain')}
             </Button>
           )}
           {(receipt?.status === 'unknown' || receipt?.status === 'partial') && (
@@ -237,14 +245,12 @@ export function StartupFeedback({
                   if (value?.submissionId === id) {
                     if (active.current) setReceipt(value);
                   } else if (!(await reconcileAttempt(id))) {
-                    throw new Error(
-                      'The saved status belongs to a different report. This report is still unknown.',
-                    );
+                    throw new Error(t('setup.feedback.differentReport'));
                   }
                 })
               }
             >
-              Check status
+              {t('plan.checkStatus')}
             </Button>
           )}
           {receipt?.status === 'rejected' && (
@@ -256,7 +262,7 @@ export function StartupFeedback({
                 setReview(undefined);
               }}
             >
-              Edit report
+              {t('setup.feedback.editReport')}
             </Button>
           )}
           {(receipt?.status === 'submitted' || receipt?.status === 'partial') && (
@@ -269,7 +275,7 @@ export function StartupFeedback({
                 setFeedback('');
               }}
             >
-              New report
+              {t('setup.feedback.newReport')}
             </Button>
           )}
           {!receipt && !review && (
@@ -286,7 +292,7 @@ export function StartupFeedback({
                 })
               }
             >
-              {busy ? 'Preparing…' : 'Review'}
+              {busy ? t('feedback.diagPreparing') : t('feedback.diagReview')}
             </Button>
           )}
           {!receipt && review && (
@@ -309,7 +315,7 @@ export function StartupFeedback({
                 })
               }
             >
-              {busy ? 'Sending…' : 'Send report'}
+              {busy ? t('actionCard.sending') : t('feedback.sendReport')}
             </Button>
           )}
         </div>

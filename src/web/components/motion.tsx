@@ -86,7 +86,15 @@ export function NodGlyph({
           )}
         </>
       )}
-      <circle cx="16" cy="16" r="10" stroke="currentColor" strokeWidth="4" />
+      <path
+        className="ob-glyph-mark"
+        d="M11 23 V9 L21 23 V9"
+        stroke="currentColor"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
       <g
         className="ob-glyph-orbit"
         data-phase={phase}

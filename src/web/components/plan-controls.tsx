@@ -32,6 +32,8 @@ import {
   scheduleWeekDays,
   type ScheduleFrequency,
 } from '../lib/schedules';
+import { useT } from '../lib/i18n';
+import { t as tNow } from '../lib/i18n';
 
 async function patchSchedule(id: string, body: Record<string, unknown>) {
   const saved = await api<Schedule>(`${schedulesPath}/${encodeURIComponent(id)}`, {
@@ -56,6 +58,7 @@ function showToast(value: Toast | null) {
 }
 
 export function PlanToast() {
+  const t = useT();
   const [held, setHeld] = useState(false);
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
   useEffect(() => {
@@ -101,7 +104,7 @@ export function PlanToast() {
                 value.undo!();
               }}
             >
-              Undo
+              {t('plan.undo')}
             </Button>
           )}
         </Notice>
@@ -121,10 +124,8 @@ export function useDirectChange(id: string) {
     undo?: Record<string, unknown>;
     accountVersion: number;
   } | null>(null);
-  const unknownText =
-    'The change may still finish. Check schedule status before changing it again.';
-  const retryText =
-    'The change may still finish. The schedule is unchanged. Check again or try again.';
+  const unknownText = tNow('plan.changeMayFinish');
+  const retryText = tNow('plan.changeMayFinishUnchanged');
   function complete(saved: Schedule, note: string, undo?: Record<string, unknown>) {
     pending.current = null;
     setUncertain(false);
@@ -137,7 +138,7 @@ export function useDirectChange(id: string) {
             undo: () =>
               void apply(
                 { ...undo, expectedRevision: saved.revision },
-                `Undid the change to ${saved.title}.`,
+                tNow('plan.undidChange', { title: saved.title }),
               ),
           }
         : {}),
@@ -149,7 +150,7 @@ export function useDirectChange(id: string) {
       (schedule) => scheduleMatchesPatch(schedule, change.body),
       change.accountVersion,
     );
-    if (result.status === 'aborted') return 'The schedule status could not be checked.';
+    if (result.status === 'aborted') return tNow('plan.statusNotChecked');
     if (result.schedules) pageDataCache.update<Schedule[]>(schedulesPath, () => result.schedules!);
     if (result.status === 'confirmed') {
       const saved = result.schedules.find((schedule) => schedule.id === id)!;
@@ -160,7 +161,7 @@ export function useDirectChange(id: string) {
     const current = result.schedules?.find((schedule) => schedule.id === id);
     const expectedRevision = change.body.expectedRevision;
     if (current && typeof expectedRevision === 'number' && current.revision > expectedRevision) {
-      const conflict = 'The schedule changed. Review its current settings before trying again.';
+      const conflict = tNow('plan.scheduleChanged');
       pending.current = null;
       setUncertain(false);
       setRetryable(false);
@@ -226,18 +227,20 @@ export function useDirectChange(id: string) {
 
 type ScheduleChange = ReturnType<typeof useDirectChange>;
 
-function pauseNote(pausing: boolean, title: string) {
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
+
+function pauseNote(t: TranslateFn, pausing: boolean, title: string) {
   return pausing
-    ? `Paused ${title}. Nod will not run it until you resume it.`
-    : `Resumed ${title}.`;
+    ? t('plan.pausedNote', { title })
+    : t('plan.resumedNote', { title });
 }
 
-const frequencies = [
-  { value: 'daily', label: 'Every day' },
-  { value: 'weekdays', label: 'Weekdays' },
-  { value: 'weekends', label: 'Weekends' },
-  { value: 'weekly', label: 'Every week' },
-  { value: 'monthly', label: 'Every month' },
+const getFrequencies = (t: TranslateFn) => [
+  { value: 'daily', label: t('plan.freq.daily') },
+  { value: 'weekdays', label: t('plan.freq.weekdays') },
+  { value: 'weekends', label: t('plan.freq.weekends') },
+  { value: 'weekly', label: t('plan.freq.weekly') },
+  { value: 'monthly', label: t('plan.freq.monthly') },
 ];
 
 function SchedulePicker({
@@ -250,6 +253,7 @@ function SchedulePicker({
   disabled: boolean;
   onChange(value: string): void;
 }) {
+  const t = useT();
   const id = useId();
   return (
     <div className="schedule-timing-field">
@@ -260,12 +264,12 @@ function SchedulePicker({
         {...props}
         labelledBy={id}
         labels={{
-          choose: `Choose ${label.toLowerCase()}`,
-          search: `Search ${label.toLowerCase()}`,
-          placeholder: 'Search options',
-          clear: 'Clear search',
+          choose: t('plan.chooseLabel', { label: label.toLowerCase() }),
+          search: t('plan.searchLabel', { label: label.toLowerCase() }),
+          placeholder: t('plan.searchOptions'),
+          clear: t('common.clearSearch'),
           list: label,
-          empty: 'No options found.',
+          empty: t('plan.noOptions'),
         }}
       />
     </div>
@@ -273,9 +277,10 @@ function SchedulePicker({
 }
 
 export function PauseSwitch({ schedule, change }: { schedule: Schedule; change: ScheduleChange }) {
+  const t = useT();
   return (
     <>
-      {change.busy && <LoaderCircle size={16} className="spin" aria-label="Saving" />}
+      {change.busy && <LoaderCircle size={16} className="spin" aria-label={t('settings.saving')} />}
       {change.uncertain && (
         <>
           <Button
@@ -283,9 +288,7 @@ export function PauseSwitch({ schedule, change }: { schedule: Schedule; change: 
             size="sm"
             disabled={change.busy}
             onClick={() => void change.check()}
-          >
-            Check status
-          </Button>
+          >{t('plan.checkStatus')}</Button>
           {change.retryable && (
             <Button
               variant="outline"
@@ -293,19 +296,19 @@ export function PauseSwitch({ schedule, change }: { schedule: Schedule; change: 
               disabled={change.busy}
               onClick={() => void change.retry()}
             >
-              Try again
+              {t('common.tryAgain')}
             </Button>
           )}
         </>
       )}
       <Switch
         checked={schedule.enabled}
-        aria-label={`${schedule.title} active`}
+        aria-label={t('plan.activeLabel', { title: schedule.title })}
         disabled={change.busy || change.uncertain}
         onCheckedChange={() =>
           void change.apply(
             { enabled: !schedule.enabled, expectedRevision: schedule.revision },
-            pauseNote(schedule.enabled, schedule.title),
+            pauseNote(t, schedule.enabled, schedule.title),
             { enabled: schedule.enabled },
           )
         }
@@ -321,6 +324,7 @@ export function ScheduleEditor({
   schedule: Schedule;
   change: ScheduleChange;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState<Schedule | null>(null);
   return (
     <Dialog
@@ -335,11 +339,9 @@ export function ScheduleEditor({
           variant="outline"
           size="sm"
           disabled={change.busy}
-          aria-label={`Edit schedule ${schedule.title}`}
+          aria-label={`${t('plan.editSchedule')} ${schedule.title}`}
         >
-          <Pencil size={16} aria-hidden="true" />
-          Edit schedule
-        </Button>
+          <Pencil size={16} aria-hidden="true" />{t('plan.editSchedule')}</Button>
       </DialogTrigger>
       {editing && (
         <DialogContent
@@ -347,7 +349,7 @@ export function ScheduleEditor({
           aria-describedby={undefined}
           aria-busy={change.busy}
         >
-          <DialogTitle>Edit schedule</DialogTitle>
+          <DialogTitle>{t('plan.editSchedule')}</DialogTitle>
           <ScheduleEditorForm schedule={editing} change={change} onClose={() => setEditing(null)} />
         </DialogContent>
       )}
@@ -364,6 +366,7 @@ function ScheduleEditorForm({
   change: ScheduleChange;
   onClose(): void;
 }) {
+  const t = useT();
   const initial = {
     title: schedule.title,
     prompt: schedule.prompt,
@@ -451,7 +454,7 @@ function ScheduleEditorForm({
   return (
     <form
       className="schedule-editor-form"
-      aria-label={`Edit ${schedule.title}`}
+      aria-label={t('plan.editTitle', { title: schedule.title })}
       onSubmit={(event) => {
         event.preventDefault();
         if (!dirty || locked || !draft.title.trim() || !draft.prompt.trim()) return;
@@ -473,7 +476,7 @@ function ScheduleEditorForm({
           void change
             .apply(
               { ...body, expectedRevision: schedule.revision },
-              `Updated ${draft.title.trim()}.`,
+              t('plan.updatedNote', { title: draft.title.trim() }),
               undo,
             )
             .then((error) => {
@@ -495,7 +498,7 @@ function ScheduleEditorForm({
             onChange={(event) => update({ title: event.target.value })}
           />
         </Field>
-        <Field label="What Nod should do">
+        <Field label={t('plan.whatToDo')}>
           <textarea
             className="input"
             rows={4}
@@ -505,7 +508,7 @@ function ScheduleEditorForm({
             onChange={(event) => update({ prompt: event.target.value })}
           />
         </Field>
-        <div className="schedule-editor-timing" role="group" aria-label="Timing">
+        <div className="schedule-editor-timing" role="group" aria-label={t('plan.timing')}>
           <div
             className="schedule-timing-fields"
             data-columns={
@@ -518,7 +521,7 @@ function ScheduleEditorForm({
             }
           >
             {schedule.kind === 'once' ? (
-              <Field label="Date">
+              <Field label={t('plan.date')}>
                 <Input
                   type="date"
                   value={draft.date}
@@ -529,12 +532,12 @@ function ScheduleEditorForm({
               </Field>
             ) : (
               <SchedulePicker
-                label="Repeat"
+                label={t('plan.repeat')}
                 value={draft.frequency}
                 options={
                   initial.frequency === 'custom'
-                    ? [...frequencies, { value: 'custom', label: 'Custom schedule' }]
-                    : frequencies
+                    ? [...getFrequencies(t), { value: 'custom', label: t('plan.customSchedule') }]
+                    : getFrequencies(t)
                 }
                 disabled={locked}
                 onChange={(frequency) =>
@@ -570,7 +573,7 @@ function ScheduleEditorForm({
               />
             )}
             {(schedule.kind === 'once' || draft.frequency !== 'custom') && (
-              <Field label="Time">
+              <Field label={t('plan.time')}>
                 <Input
                   type="time"
                   value={draft.time}
@@ -594,15 +597,12 @@ function ScheduleEditorForm({
             </div>
           </div>
           {schedule.kind === 'recurring' && draft.frequency === 'custom' && (
-            <p className="field-hint">
-              Custom timing is kept as saved. Choose a repeat option to replace it, or ask Nod to
-              adjust it.
-            </p>
+            <p className="field-hint">{t('plan.customTimingNote')}</p>
           )}
           {schedule.kind === 'recurring' &&
             draft.frequency === 'monthly' &&
             Number(draft.day) > 28 && (
-              <p className="field-hint">Months without this day are skipped.</p>
+              <p className="field-hint">{t('plan.monthsSkipped')}</p>
             )}
           <div
             className="schedule-editor-status"
@@ -612,20 +612,20 @@ function ScheduleEditorForm({
             {previewError ||
               (nextRun ? (
                 <>
-                  {schedule.enabled ? 'Next run:' : 'Next run if enabled:'}{' '}
+                  {schedule.enabled ? t('plan.nextRun') : t('plan.nextRunIfEnabled')}{' '}
                   {formatDateTime(nextRun, dateFormat, { timeZone: draft.timeZone })} (
                   {draft.timeZone})
                 </>
               ) : previewing ? (
-                'Checking next run…'
+                t('plan.checkingNextRun')
               ) : timingDirty ? (
-                'No upcoming run for this timing.'
+                t('plan.noUpcomingRun')
               ) : null)}
           </div>
         </div>
         {(error || change.uncertain) && (
           <Notice>
-            {error || 'The schedule status is still unconfirmed.'}
+            {error || t('plan.statusUnconfirmed')}
             {change.uncertain && (
               <>
                 <Button
@@ -639,9 +639,7 @@ function ScheduleEditorForm({
                       else onClose();
                     })
                   }
-                >
-                  Check status
-                </Button>
+                >{t('plan.checkStatus')}</Button>
                 {change.retryable && (
                   <Button
                     type="button"
@@ -655,7 +653,7 @@ function ScheduleEditorForm({
                       })
                     }
                   >
-                    Try again
+                    {t('common.tryAgain')}
                   </Button>
                 )}
               </>
@@ -665,13 +663,13 @@ function ScheduleEditorForm({
       </div>
       <div className="schedule-timing-actions">
         <Button type="button" variant="ghost" disabled={change.busy} onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           type="submit"
           disabled={!dirty || locked || !draft.title.trim() || !draft.prompt.trim()}
         >
-          {change.busy ? 'Saving…' : 'Save changes'}
+          {change.busy ? t('plan.saving') : t('plan.saveChanges')}
         </Button>
       </div>
     </form>
@@ -687,6 +685,7 @@ function TaskScheduleForm({
   onClose(): void;
   onCreated(): void;
 }) {
+  const t = useT();
   const format = useDateFormat();
   const [draft, setDraft] = useState<{
     title: string;
@@ -750,7 +749,7 @@ function TaskScheduleForm({
       pageDataCache.update<Schedule[]>('/api/schedules', (items) => [saved, ...(items ?? [])]);
       void pageDataCache.refresh('/api/schedules', true);
       if (mounted.current) {
-        showToast({ id: Date.now(), text: `Scheduled ${saved.title}.` });
+        showToast({ id: Date.now(), text: t('plan.scheduledNote', { title: saved.title }) });
         onCreated();
       }
     } catch (cause) {
@@ -759,7 +758,7 @@ function TaskScheduleForm({
         setUncertain(unconfirmed);
         setError(
           unconfirmed
-            ? 'Could not confirm whether the schedule was saved. Check Scheduled before creating another schedule.'
+            ? t('plan.saveUnconfirmed')
             : errorMessage(cause),
         );
       }
@@ -771,7 +770,7 @@ function TaskScheduleForm({
   return (
     <form
       className="schedule-timing task-schedule-form"
-      aria-label="Schedule completed task"
+      aria-label={t('plan.scheduleCompletedTask')}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -779,7 +778,7 @@ function TaskScheduleForm({
     >
       {draft ? (
         <>
-          <p className="field-hint">Review the original requests and adapt them for future runs.</p>
+          <p className="field-hint">{t('plan.reviewDraft')}</p>
           <Field label="Name">
             <Input
               value={draft.title}
@@ -788,7 +787,7 @@ function TaskScheduleForm({
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
             />
           </Field>
-          <Field label="Instructions for each run">
+          <Field label={t('plan.instructionsPerRun')}>
             <textarea
               className="input"
               rows={5}
@@ -799,22 +798,16 @@ function TaskScheduleForm({
             />
           </Field>
           {draft.omittedSensitive && (
-            <Notice kind="info">
-              Sign-in codes and messages containing sensitive details were left out. Review the
-              remaining instructions.
-            </Notice>
+            <Notice kind="info">{t('plan.sensitiveLeftOut')}</Notice>
           )}
           {draft.hasAttachments && (
-            <Notice kind="info">
-              Attachments from this task are not added to the schedule. Include the details each run
-              needs.
-            </Notice>
+            <Notice kind="info">{t('plan.attachmentsNotAdded')}</Notice>
           )}
           <div className="schedule-timing-fields">
             <SchedulePicker
-              label="Repeat"
+              label={t('plan.repeat')}
               value={frequency}
-              options={[{ value: '', label: 'Choose frequency' }, ...frequencies]}
+              options={[{ value: '', label: t('plan.chooseFrequency') }, ...getFrequencies(t)]}
               disabled={busy}
               onChange={(value) => {
                 setFrequency(value as ScheduleFrequency);
@@ -823,7 +816,7 @@ function TaskScheduleForm({
             />
             {(frequency === 'weekly' || frequency === 'monthly') && (
               <SchedulePicker
-                label={frequency === 'weekly' ? 'Day' : 'Day of month'}
+                label={frequency === 'weekly' ? t('plan.day') : t('plan.dayOfMonth')}
                 value={day}
                 options={
                   frequency === 'weekly'
@@ -840,7 +833,7 @@ function TaskScheduleForm({
                 onChange={setDay}
               />
             )}
-            <Field label="Time">
+            <Field label={t('plan.time')}>
               <Input
                 type="time"
                 value={time}
@@ -869,11 +862,11 @@ function TaskScheduleForm({
             </div>
           </div>
           {frequency === 'monthly' && Number(day) > 28 && (
-            <p className="field-hint">Months without this day are skipped.</p>
+            <p className="field-hint">{t('plan.monthsSkipped')}</p>
           )}
         </>
       ) : !error ? (
-        <p role="status">Loading task instructions…</p>
+        <p role="status">{t('plan.loadingTaskInstructions')}</p>
       ) : null}
       {error && (
         <Notice>
@@ -885,14 +878,14 @@ function TaskScheduleForm({
               size="sm"
               onClick={() => setAttempt((value) => value + 1)}
             >
-              Try again
+              {t('common.tryAgain')}
             </Button>
           )}
         </Notice>
       )}
       <div className="schedule-timing-actions">
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         {uncertain && (
           <Button
@@ -904,13 +897,11 @@ function TaskScheduleForm({
               onClose();
               navigate('/tasks');
             }}
-          >
-            View schedules
-          </Button>
+          >{t('plan.viewSchedules')}</Button>
         )}
         {draft && (
           <Button type="submit" size="sm" disabled={busy || !valid}>
-            {busy ? 'Creating…' : 'Create schedule'}
+            {busy ? t('plan.creating') : t('plan.createSchedule')}
           </Button>
         )}
       </div>
@@ -919,6 +910,7 @@ function TaskScheduleForm({
 }
 
 export function ScheduleTask({ taskId, onCreated }: { taskId: string; onCreated?(): void }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return open ? (
     <TaskScheduleForm
@@ -932,14 +924,13 @@ export function ScheduleTask({ taskId, onCreated }: { taskId: string; onCreated?
     />
   ) : (
     <div className="saved-plan-footer">
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Schedule task
-      </Button>
+      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>{t('plan.scheduleTask')}</Button>
     </div>
   );
 }
 
 export function NewPlan({ onAsk }: { onAsk(text: string): void }) {
+  const t = useT();
   return (
     <Button
       size="sm"
@@ -949,8 +940,6 @@ export function NewPlan({ onAsk }: { onAsk(text: string): void }) {
         )
       }
     >
-      <Plus size={16} aria-hidden="true" />
-      New schedule
-    </Button>
+      <Plus size={16} aria-hidden="true" />{t('plan.newSchedule')}</Button>
   );
 }

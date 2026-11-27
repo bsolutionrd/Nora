@@ -3,6 +3,7 @@ import { useSession } from '../hooks/use-session';
 import { desktopRendererReady } from '../lib/desktop';
 import { captureAnalytics } from '../lib/analytics';
 import { recordFeedbackError } from '../lib/feedback-errors';
+import { t as tNow } from '../lib/i18n';
 import { FeedbackDialog } from './feedback';
 
 class AppBoundary extends Component<
@@ -23,13 +24,13 @@ class AppBoundary extends Component<
     if (this.state.failed)
       return (
         <main className="empty-state">
-          <h1>Let’s try that again.</h1>
-          <p>The workspace could not be displayed.</p>
+          <h1>{tNow('appBoundary.tryAgain')}</h1>
+          <p>{tNow('appBoundary.workspaceUnavailable')}</p>
           <button
             className="button button-primary button-default"
             onClick={() => window.location.reload()}
           >
-            Reload Nod
+            {tNow('appBoundary.reload')}
           </button>
           {this.props.ownerId && (
             <>
@@ -38,7 +39,7 @@ class AppBoundary extends Component<
                 className="button button-outline button-default"
                 onClick={() => this.setState({ feedbackOpen: true })}
               >
-                Report bug
+                {tNow('setup.startup.reportBug')}
               </button>
               <FeedbackDialog
                 ownerId={this.props.ownerId}

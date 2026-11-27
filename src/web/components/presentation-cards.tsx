@@ -10,6 +10,7 @@ import {
 } from '../../shared/presentation';
 import { copyContent } from '../lib/clipboard';
 import { AlertCircle, Check, ChevronDown, Copy, ExternalLink, LockKeyhole, Send } from './icons';
+import { useT } from '../lib/i18n';
 
 export interface CardPick {
   chosen: number[];
@@ -35,7 +36,7 @@ export function pickLinks(visual: Presentation) {
 }
 
 export function CardPickSend({
-  placeholder = 'Something else',
+  placeholder,
   action,
   links,
   children,
@@ -45,7 +46,9 @@ export function CardPickSend({
   links?: (string | undefined)[];
   children?: ReactNode;
 }) {
+  const t = useT();
   const pick = useContext(CardPickContext);
+  const placeholderText = placeholder ?? t('present.somethingElse');
   const link = pick?.chosen.length === 1 ? links?.[pick.chosen[0]!] : undefined;
   const extra =
     children ??
@@ -66,7 +69,7 @@ export function CardPickSend({
       <div className="card-band card-pick-send" data-closed>
         <p className="card-pick-closed">
           <LockKeyhole size={13} aria-hidden="true" />
-          Read only · this choice has closed
+          {t('present.readOnlyClosed')}
         </p>
         {extra}
       </div>
@@ -90,8 +93,8 @@ export function CardPickSend({
               className="card-pick-write"
               value={pick.written}
               maxLength={4000}
-              placeholder={placeholder}
-              aria-label={placeholder}
+              placeholder={placeholderText}
+              aria-label={placeholderText}
               readOnly={pick.disabled}
               onChange={(event) => pick.write(event.target.value)}
               onKeyDown={(event) => {
@@ -120,7 +123,7 @@ export function CardPickSend({
                   {action.label}
                 </>
               ) : (
-                'Send'
+                t('present.send')
               )}
             </button>
           </>
@@ -345,6 +348,7 @@ export function Items({ visual }: { visual: Visual<'items'> }) {
 }
 
 function List({ visual }: { visual: Visual<'items'> }) {
+  const t = useT();
   const located = visual.items.every((item) => item.location) ? (visual.items as Located[]) : null;
   const [open, setOpen] = useState<number | null>(null);
   const [selected, setSelected] = useState(0);
@@ -434,7 +438,7 @@ function List({ visual }: { visual: Visual<'items'> }) {
               type="button"
               className="card-toggle"
               aria-expanded={open === index}
-              aria-label={open === index ? 'Hide details' : 'Show details'}
+              aria-label={open === index ? t('present.hideDetails') : t('present.showDetails')}
               onClick={() => setOpen(open === index ? null : index)}
             >
               <ChevronDown size={14} aria-hidden="true" />
@@ -755,6 +759,7 @@ function useCopyState() {
 }
 
 function CopyValueButton({ value, label }: { value: string; label: string }) {
+  const t = useT();
   const { state, copy } = useCopyState();
   const statusText =
     state === 'copied'
@@ -769,7 +774,7 @@ function CopyValueButton({ value, label }: { value: string; label: string }) {
       data-copy-state={state === 'idle' ? undefined : state}
       aria-label={statusText}
       title={
-        state === 'copied' ? 'Copied' : state === 'failed' ? 'Could not copy' : `Copy ${label}`
+        state === 'copied' ? 'Copied' : state === 'failed' ? t('present.copyFailed') : `Copy ${label}`
       }
       onClick={() => copy(value)}
     >
@@ -817,6 +822,7 @@ function Stats({ items }: { items: NonNullable<Visual<'facts'>['stats']> }) {
 }
 
 function FactReference({ reference }: { reference: NonNullable<Visual<'facts'>['reference']> }) {
+  const t = useT();
   const { state, copy } = useCopyState();
   const ariaLabel =
     state === 'copied'
@@ -844,9 +850,7 @@ function FactReference({ reference }: { reference: NonNullable<Visual<'facts'>['
           </>
         ) : state === 'failed' ? (
           <>
-            <Copy size={13} aria-hidden="true" />
-            Could not copy
-          </>
+            <Copy size={13} aria-hidden="true" />{t('present.copyFailed')}</>
         ) : (
           <>
             <Copy size={13} aria-hidden="true" />
@@ -1017,12 +1021,12 @@ export function Compare({ visual }: { visual: Visual<'compare'> }) {
   );
 }
 
-const draftStatus = { draft: 'Draft · not sent', sent: 'Sent', scheduled: 'Scheduled' } as const;
 
 export function Draft({ visual }: { visual: Visual<'draft'> }) {
+  const t = useT();
   const people = [
-    ['From', visual.from ? [visual.from] : undefined],
-    ['To', visual.to],
+    [t('present.from'), visual.from ? [visual.from] : undefined],
+    [t('present.to'), visual.to],
     ['Cc', visual.cc],
   ] as const;
   return (
@@ -1030,7 +1034,11 @@ export function Draft({ visual }: { visual: Visual<'draft'> }) {
       <header className="card-head card-draft-head">
         <strong>{visual.subject || visual.title}</strong>
         <em className="card-status" data-tone={visual.status === 'draft' ? undefined : 'done'}>
-          {draftStatus[visual.status]}
+          {visual.status === 'draft'
+            ? t('present.draftNotSent')
+            : visual.status === 'sent'
+              ? t('present.sent')
+              : t('present.scheduled')}
           {visual.when ? ` · ${visual.when}` : ''}
         </em>
       </header>
@@ -1048,7 +1056,7 @@ export function Draft({ visual }: { visual: Visual<'draft'> }) {
         </div>
       )}
       <CardPickSend
-        placeholder="Ask for a change"
+        placeholder={t('present.askChange')}
         action={{ label: draftSendLabel, icon: <Send size={14} aria-hidden="true" /> }}
       >
         {visual.open && (

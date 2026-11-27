@@ -1,12 +1,12 @@
 import { Blocks, CalendarClock, Gauge, MessageCircle, Send, Vault } from '../components/icons';
 
 export const sidebarItems = [
-  { path: '/', label: 'Chat', key: '1', icon: MessageCircle },
-  { path: '/tasks', label: 'Scheduled', key: '2', icon: CalendarClock },
-  { path: '/apps', label: 'Apps', key: '3', icon: Blocks },
-  { path: '/channels', label: 'Channels', key: '4', icon: Send },
-  { path: '/usage', label: 'Usage', key: '5', icon: Gauge },
-  { path: '/vault', label: 'Vault', key: '6', icon: Vault },
+  { path: '/', label: 'Chat', labelKey: 'nav.chat', key: '1', icon: MessageCircle },
+  { path: '/tasks', label: 'Scheduled', labelKey: 'nav.scheduled', key: '2', icon: CalendarClock },
+  { path: '/apps', label: 'Apps', labelKey: 'nav.apps', key: '3', icon: Blocks },
+  { path: '/channels', label: 'Channels', labelKey: 'nav.channels', key: '4', icon: Send },
+  { path: '/usage', label: 'Usage', labelKey: 'nav.usage', key: '5', icon: Gauge },
+  { path: '/vault', label: 'Vault', labelKey: 'nav.vault', key: '6', icon: Vault },
 ] as const;
 
 type NavigationGuard = (path: string, proceed: () => void) => boolean;

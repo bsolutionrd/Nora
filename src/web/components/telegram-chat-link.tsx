@@ -4,6 +4,7 @@ import { api, requestAccountVersion } from '../lib/api';
 import { telegramBotUrl, type ChannelSettings } from '../lib/secondary-pages';
 import { ServiceLogo } from './service-logo';
 import { Button } from './ui';
+import { useT } from '../lib/i18n';
 
 function createTelegramLinks(version: number) {
   let url: string | null = null;
@@ -65,6 +66,7 @@ export function useTelegramChatUrl(text: string) {
 }
 
 export function TelegramChatLink({ href }: { href: string }) {
+  const t = useT();
   return (
     <Button asChild variant="outline" className="telegram-chat-link">
       <a
@@ -72,7 +74,7 @@ export function TelegramChatLink({ href }: { href: string }) {
         target="_blank"
         rel="noopener noreferrer"
         referrerPolicy="no-referrer"
-        aria-label="Open Telegram"
+        aria-label={t('channels.openTelegram')}
         data-setup="telegram"
       >
         <ServiceLogo slug="telegram" logoUrl="/logos/telegram.svg" size={24} />

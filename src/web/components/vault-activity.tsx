@@ -7,6 +7,8 @@ import { formatDayLabel, formatTime, useDateFormat, type DateFormat } from '../l
 import { Button, Notice } from './ui';
 import { becauseText } from '../../shared/trust';
 import { vaultActivityTitle, vaultReasons as reasons } from '../../shared/vault-activity';
+import { t as tNow } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 
 const icons = {
   sign_in: KeyRound,
@@ -21,8 +23,8 @@ const icons = {
 };
 
 function pill(entry: VaultActivityEntry): [string, string] {
-  if (entry.action === 'asked') return ['Not used', 'is-held'];
-  if (entry.action === 'held') return [`Held: ${reasons[entry.reason].toLowerCase()}`, 'is-held'];
+  if (entry.action === 'asked') return [tNow('vault.notUsed'), 'is-held'];
+  if (entry.action === 'held') return [tNow('vault.held', { reason: reasons[entry.reason].toLowerCase() }), 'is-held'];
   if (['always', 'allowed', 'code_typed', 'said_yes'].includes(entry.reason))
     return [reasons[entry.reason], 'is-approved'];
   if (entry.reason === 'schedule') return [reasons.schedule, 'is-schedule'];
@@ -110,6 +112,7 @@ export function VaultActivityPages({
   item?: string;
   opener?(entry: VaultActivityEntry): (() => void) | undefined;
 }) {
+  const t = useT();
   const [more, setMore] = useState<VaultActivityEntry[]>([]);
   const [next, setNext] = useState(activity.next);
   const [loading, setLoading] = useState(false);
@@ -151,9 +154,7 @@ export function VaultActivityPages({
       <VaultActivityList entries={[...activity.entries, ...more]} opener={opener} />
       {error && <Notice>{error}</Notice>}
       {next && (
-        <Button variant="ghost" size="sm" disabled={loading} onClick={() => void load()}>
-          Show earlier
-        </Button>
+        <Button variant="ghost" size="sm" disabled={loading} onClick={() => void load()}>{t('vault.showEarlier')}</Button>
       )}
     </>
   );

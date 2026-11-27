@@ -3,27 +3,27 @@ import { DataSharing } from '../../../components/data-sharing';
 import { Rise } from '../../../components/motion';
 import { Button } from '../../../components/ui';
 import { errorMessage } from '../../../lib/api';
+import { useT } from '../../../lib/i18n';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages, useReveal, type RevealStep } from '../motion';
 
 export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShared }: StepProps) {
+  const t = useT();
   const items = [
     ...(traces
       ? [
-          <Bubble>Will you help the Nod team make me better?</Bubble>,
-          <Bubble>
-            I can send our conversations, including what I read and do, to the Nod team at n8n so
-            they can see where I go wrong. I remove the personal details I can recognize first. Kept
-            14 days, never used to train AI.
-          </Bubble>,
+          <Bubble>{t('onboarding.privacy.helpImprove')}</Bubble>,
+          <Bubble>{t('onboarding.privacy.tracesDetail')}</Bubble>,
         ]
       : []),
     ...(usageShared
       ? [
           <Bubble>
-            {traces ? 'I also share' : 'I share'} basic usage data, including your About you choices
-            and the screens you open, but never your messages or screen recordings. You can turn it
-            off in Settings.
+            {t(
+              traces
+                ? 'onboarding.privacy.usageDetailAlso'
+                : 'onboarding.privacy.usageDetail',
+            )}
           </Bubble>,
         ]
       : []),
@@ -68,18 +68,18 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
               aria-busy={saving === false}
               onClick={() => void choose(false)}
             >
-              Not now
+              {t('onboarding.notNow')}
             </Button>
             <Button
               disabled={saving !== null}
               aria-busy={saving === true}
               onClick={() => void choose(true)}
             >
-              Share traces
+              {t('onboarding.privacy.shareTraces')}
             </Button>
           </>
         ) : (
-          <Button onClick={onNext}>{nextLabel ?? 'Continue'}</Button>
+          <Button onClick={onNext}>{nextLabel ?? t('common.continue')}</Button>
         )}
         {error && (
           <p className="ob-choices-error" role="alert" data-analytics-private>

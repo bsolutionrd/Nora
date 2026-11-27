@@ -1,13 +1,15 @@
 import { SearchPicker } from './search-picker';
+import { useT } from '../lib/i18n';
 
-const timeZoneLabels = {
-  choose: 'Choose time zone',
-  search: 'Search time zones',
-  placeholder: 'Search city or time zone',
-  clear: 'Clear time zone search',
-  list: 'Time zones',
-  empty: 'No time zones found.',
-};
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
+const getTimeZoneLabels = (t: TranslateFn) => ({
+  choose: t('timeZone.choose'),
+  search: t('timeZone.search'),
+  placeholder: t('timeZone.searchPlaceholder'),
+  clear: t('timeZone.clearSearch'),
+  list: t('timeZone.list'),
+  empty: t('timeZone.empty'),
+});
 
 export function TimeZonePicker({
   zones,
@@ -19,11 +21,12 @@ export function TimeZonePicker({
   labelledBy: string;
   onChange(value: string): void;
 }) {
+  const t = useT();
   return (
     <SearchPicker
       {...props}
       options={zones.map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }))}
-      labels={timeZoneLabels}
+      labels={getTimeZoneLabels(t)}
     />
   );
 }

@@ -5,6 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { LoaderCircle, Search, X } from './icons';
 import { cn } from '../lib/utils';
 import { PasswordInput } from './password-input';
+import { useT } from '../lib/i18n';
 import { Tooltip, type TooltipProps } from './tooltip';
 
 const buttonVariants = cva('button', {
@@ -175,19 +176,21 @@ export function SearchField({
   className,
   inputRef,
   onClear,
-  clearLabel = 'Clear search',
+  clearLabel,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & {
   inputRef?: React.Ref<HTMLInputElement>;
   onClear?: () => void;
   clearLabel?: string;
 }) {
+  const t = useT();
+  const label = clearLabel ?? t('common.clearSearch');
   return (
     <div className={cn('search-field', className)}>
       <Search size={16} aria-hidden="true" />
       <Input ref={inputRef} {...props} />
       {onClear && props.value ? (
-        <Button type="button" variant="ghost" size="icon" aria-label={clearLabel} onClick={onClear}>
+        <Button type="button" variant="ghost" size="icon" aria-label={label} onClick={onClear}>
           <X size={16} aria-hidden="true" />
         </Button>
       ) : null}
@@ -254,7 +257,9 @@ export function Notice({
   );
 }
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const t = useT();
+  const text = label ?? t('common.loading');
   const element = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const page = element.current?.closest<HTMLElement>('.secondary-page');
@@ -280,7 +285,7 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
       </span>
       <span className="loading-label">
         <LoaderCircle size={16} className="spin" />
-        <span>{label}</span>
+        <span>{text}</span>
       </span>
     </div>
   );

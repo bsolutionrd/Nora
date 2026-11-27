@@ -3,8 +3,10 @@ import { apiBytes, requestAccountVersion } from '../lib/api';
 import { decodeSticker, stickerBytes } from '../lib/sticker';
 import { ownedArtifactUrl } from '../lib/attachment-url';
 import type { ImagePreview } from './attachment-images';
+import { useT } from '../lib/i18n';
 
 export function StickerPlayer({ item, onError }: { item: ImagePreview; onError?(): void }) {
+  const t = useT();
   const container = useRef<HTMLSpanElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const loads = useRef(0);
@@ -63,7 +65,7 @@ export function StickerPlayer({ item, onError }: { item: ImagePreview; onError?(
     motion.addEventListener('change', send);
     void (async () => {
       if (!ownedArtifactUrl(item.url) || item.size > stickerBytes)
-        throw new Error('Sticker preview unavailable.');
+        throw new Error(t('sticker.previewUnavailable'));
       const [bytes, player] = await Promise.all([
         apiBytes(item.url, stickerBytes, { signal: controller.signal, redirect: 'error' }),
         import('lottie-web/build/player/lottie_light_canvas.min.js?raw'),
@@ -98,7 +100,7 @@ export function StickerPlayer({ item, onError }: { item: ImagePreview; onError?(
           srcDoc={document}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
-          title="Animated sticker"
+          title={t('sticker.animated')}
           tabIndex={-1}
           aria-hidden="true"
           onLoad={() => {
@@ -112,7 +114,7 @@ export function StickerPlayer({ item, onError }: { item: ImagePreview; onError?(
       )}
       {!ready && (
         <span className="sticker-player-status">
-          {failed ? 'Sticker preview unavailable' : 'Sticker'}
+          {failed ? t('sticker.previewUnavailable') : t('sticker.label')}
         </span>
       )}
     </span>

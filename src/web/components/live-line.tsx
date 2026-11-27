@@ -2,50 +2,51 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import type { Activity } from '../../shared/contracts';
 import { Check, ChevronDown } from './icons';
+import { useT } from '../lib/i18n';
 
 const quietMinutes = (since: string) => Math.floor((Date.now() - Date.parse(since)) / 60_000);
 
-const idleWords = [
-  'Nodding along…',
-  'Nodding thoughtfully…',
-  'Connecting the nodes…',
-  'Wiring it up…',
-  'Untangling the wires…',
-  'Plugging in…',
-  'Workflowing…',
-  'Tracing the flow…',
-  'Following the thread…',
-  'Joining the dots…',
-  'Lining up the dominoes…',
-  'Lining things up…',
-  'Sketching a plan…',
-  'Doodling on a napkin…',
-  'Mapping it out…',
-  'Picking a path…',
-  'Rummaging…',
-  'Sorting the pile…',
-  'Shuffling the deck…',
-  'Squinting at the details…',
-  'Reading between the lines…',
-  'Turning it over…',
-  'Weighing it up…',
-  'Chasing a hunch…',
-  'Putting two and two together…',
-  'Counting on fingers…',
-  'Rolling up sleeves…',
-  'Looking under the hood…',
-  'Dusting off the toolbox…',
-  'Warming up the gears…',
-  'Oiling the cogs…',
-  'Flipping switches…',
-  'Tuning in…',
-  'Humming quietly…',
-  'Untying knots…',
-  'Nudging the pieces…',
-  'Polishing the plan…',
-  'Gathering threads…',
-  'Finding the right drawer…',
-  'Fitting the puzzle together…',
+const idleWordKeys = [
+  'liveLine.noddingAlong',
+  'liveLine.noddingThoughtfully',
+  'liveLine.connectingNodes',
+  'liveLine.wiringUp',
+  'liveLine.untangling',
+  'liveLine.pluggingIn',
+  'liveLine.workflowing',
+  'liveLine.tracingFlow',
+  'liveLine.followingThread',
+  'liveLine.joiningDots',
+  'liveLine.liningDominoes',
+  'liveLine.liningUp',
+  'liveLine.sketchingPlan',
+  'liveLine.doodling',
+  'liveLine.mappingOut',
+  'liveLine.pickingPath',
+  'liveLine.rummaging',
+  'liveLine.sortingPile',
+  'liveLine.shufflingDeck',
+  'liveLine.squinting',
+  'liveLine.readingBetween',
+  'liveLine.turningOver',
+  'liveLine.weighingUp',
+  'liveLine.chasingHunch',
+  'liveLine.puttingTogether',
+  'liveLine.countingFingers',
+  'liveLine.rollingSleeves',
+  'liveLine.underHood',
+  'liveLine.dustingToolbox',
+  'liveLine.warmingGears',
+  'liveLine.oilingCogs',
+  'liveLine.flippingSwitches',
+  'liveLine.tuningIn',
+  'liveLine.humming',
+  'liveLine.untyingKnots',
+  'liveLine.nudgingPieces',
+  'liveLine.polishingPlan',
+  'liveLine.gatheringThreads',
+  'liveLine.rightDrawer',
+  'liveLine.fittingPuzzle',
 ];
 
 function useQuietMinutes(since: string, enabled: boolean) {
@@ -61,7 +62,7 @@ function useQuietMinutes(since: string, enabled: boolean) {
 
 function useIdleWord(enabled: boolean) {
   const [order] = useState(() => {
-    const words = [...idleWords];
+    const words = [...idleWordKeys];
     for (let index = words.length - 1; index > 0; index--) {
       const pick = Math.floor(Math.random() * (index + 1));
       [words[index], words[pick]] = [words[pick]!, words[index]!];
@@ -88,6 +89,7 @@ export function LiveLine({
   history?: boolean;
   clipped?: boolean;
 }) {
+  const t = useT();
   const labelId = useId();
   const label = useRef<HTMLSpanElement>(null);
   const step = item?.step?.trim();
@@ -97,9 +99,9 @@ export function LiveLine({
     item?.doing === 'tool'
       ? item.tool
       : item?.doing === 'model' && minutes && item.model
-        ? `Waiting for ${item.model}`
+        ? t('liveLine.waitingModel', { model: item.model })
         : undefined;
-  const described = step || (site && `Using ${site}`) || work;
+  const described = step || (site && t('liveLine.usingSite', { site })) || work;
   const queued = item?.doing === 'queued';
   const word = useIdleWord(!described && !queued);
   const meta = [step ? site || work : null, minutes ? `${minutes} min` : null]
@@ -115,11 +117,11 @@ export function LiveLine({
           {described}
         </Markdown>
       ) : queued ? (
-        'Working…'
+        t('liveLine.working')
       ) : (
         <>
-          <span className="sr-only">Working…</span>
-          <span aria-hidden="true">{word}</span>
+          <span className="sr-only">{t('liveLine.working')}</span>
+          <span aria-hidden="true">{t(word)}</span>
         </>
       )}
       {meta && ` · ${meta}`}
@@ -134,7 +136,7 @@ export function LiveLine({
         <ChevronDown size={14} aria-hidden="true" />
       </summary>
       {recent.length > 0 && (
-        <ol aria-label="Recent completed activity">
+        <ol aria-label={t('liveLine.recentActivity')}>
           {recent.map((entry) => (
             <li key={entry.id}>
               <Check size={12} aria-hidden="true" />

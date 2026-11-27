@@ -4,6 +4,7 @@ import { reconnectable } from '../../shared/onboarding';
 import type { Presentation } from '../../shared/presentation';
 import { useAppSignIn } from '../hooks/use-app-sign-in';
 import { usePageData } from '../hooks/use-page-data';
+import { useT } from '../lib/i18n';
 import { navigate } from '../lib/navigation';
 import { ConnectRow, SignInActions, signInIssue } from './connect-row';
 import { ServiceLogo } from './service-logo';
@@ -17,6 +18,7 @@ export function ConnectApps({
   visual: Extract<Presentation, { type: 'apps' }>;
   analyticsRef?: Ref<HTMLElement>;
 }) {
+  const t = useT();
   const apps = usePageData<Connection[]>('/api/apps');
   const catalog = usePageData<Connection[]>('/api/apps/catalog');
   const entry = (slug: string) =>
@@ -59,18 +61,18 @@ export function ConnectApps({
               error={mine ? signInIssue(signIn) || signIn.error : ''}
               actions={
                 linked(slug) ? (
-                  <span className="connect-row-done">Connected</span>
+                  <span className="connect-row-done">{t('present.appConnected')}</span>
                 ) : mine && signIn.pending ? (
                   <SignInActions signIn={signIn} onRestart={() => start(slug)} />
                 ) : (
                   <Button
                     variant="secondary"
                     size="sm"
-                    aria-label={`${mine && signIn.error ? 'Try again' : 'Connect'} ${name(slug)}`}
+                    aria-label={`${mine && signIn.error ? t('common.tryAgain') : t('apps.connect')} ${name(slug)}`}
                     disabled={Boolean(signIn.pending)}
                     onClick={() => start(slug)}
                   >
-                    {mine && signIn.error ? 'Try again' : 'Connect'}
+                    {mine && signIn.error ? t('common.tryAgain') : t('apps.connect')}
                   </Button>
                 )
               }

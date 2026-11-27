@@ -4,6 +4,8 @@ import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { localPreviewUrl, ownedArtifactUrl } from '../lib/attachment-url';
 import { Button } from './ui';
 import { PreviewLoading } from './attachment-data';
+import { useT } from '../lib/i18n';
+import { t as tNow } from '../lib/i18n';
 
 export type PreviewPdfDocument = Pick<PDFDocumentProxy, 'numPages' | 'getPage'>;
 export type PreviewPdfLoading = {
@@ -13,8 +15,8 @@ export type PreviewPdfLoading = {
 type LoadPdf = (url: string, signal: AbortSignal) => Promise<PreviewPdfLoading>;
 
 export const loadPreviewPdf: LoadPdf = async (url, signal) => {
-  if (!ownedArtifactUrl(url) && !localPreviewUrl(url)) throw new Error('Invalid PDF source.');
-  if (typeof Worker === 'undefined') throw new Error('PDF worker unavailable.');
+  if (!ownedArtifactUrl(url) && !localPreviewUrl(url)) throw new Error(tNow('attach.invalidPdfSource'));
+  if (typeof Worker === 'undefined') throw new Error(tNow('attach.pdfWorkerUnavailable'));
   const [pdf, worker] = await Promise.all([
     import('pdfjs-dist/legacy/build/pdf.mjs'),
     import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
@@ -51,6 +53,7 @@ export function PdfPage({
   onError(): void;
   onRendered?(): void;
 }) {
+  const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [page, setPage] = useState<{
@@ -74,7 +77,7 @@ export function PdfPage({
           !Number.isFinite(viewport.height) ||
           !(viewport.width > 0 && viewport.height > 0)
         )
-          throw new Error('Invalid PDF page.');
+          throw new Error(t('attach.invalidPdfPage'));
         setPage({ source, width: viewport.width, height: viewport.height });
       })
       .catch(() => {
@@ -120,7 +123,7 @@ export function PdfPage({
           8192 / Math.max(viewport.width, viewport.height),
         );
         const context = target.getContext('2d');
-        if (!context) throw new Error('PDF canvas unavailable.');
+        if (!context) throw new Error(tNow('attach.pdfCanvasUnavailable'));
         target.width = Math.max(1, Math.floor(viewport.width * density));
         target.height = Math.max(1, Math.floor(viewport.height * density));
         rendering = page.source.render({
@@ -154,7 +157,7 @@ export function PdfPage({
     >
       {loading && visible && (
         <span className="attachment-pdf-loading" role="status">
-          Loading page…
+          {t('attach.loadingPage')}
         </span>
       )}
       <canvas
@@ -180,6 +183,7 @@ export default function PdfPreview({
   onDetail(detail: string): void;
   loadDocument?: LoadPdf;
 }) {
+  const t = useT();
   const scroll = useRef<HTMLDivElement>(null);
   const [document, setDocument] = useState<PreviewPdfDocument | null>(null);
   const [size, setSize] = useState({ width: 720, height: 600 });
@@ -243,15 +247,15 @@ export default function PdfPreview({
     setFit(value);
     setZoom(1);
   }
-  if (!safe) return <div role="status">Preview unavailable</div>;
+  if (!safe) return <div role="status">{t('attach.previewUnavailable')}</div>;
   return (
     <div className="attachment-pdf-preview">
       {failed ? (
         <div className="artifact-empty" role="status">
           <FileText size={32} aria-hidden="true" />
-          <span>PDF preview unavailable</span>
+          <span>{t('attach.pdfUnavailable')}</span>
           <Button variant="outline" size="sm" onClick={() => setAttempt((value) => value + 1)}>
-            Try again
+            {t('common.tryAgain')}
           </Button>
         </div>
       ) : document ? (
@@ -261,7 +265,7 @@ export default function PdfPreview({
             ref={scroll}
             tabIndex={0}
             role="region"
-            aria-label="PDF document"
+            aria-label={t('attach.pdfDocument')}
             data-artifact-scroll=""
           >
             <div className="attachment-pdf-pages">
@@ -279,7 +283,7 @@ export default function PdfPreview({
               ))}
             </div>
           </div>
-          <div className="artifact-zoom" role="group" aria-label="PDF view">
+          <div className="artifact-zoom" role="group" aria-label={t('attach.pdfView')}>
             <Button
               variant="ghost"
               size="sm"

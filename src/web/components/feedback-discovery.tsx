@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Bug, X } from './icons';
 import { BrandMark } from './brand';
 import { Button } from './ui';
+import { useT } from '../lib/i18n';
 
 export function FeedbackLauncher({
   onFeedback,
@@ -11,6 +12,7 @@ export function FeedbackLauncher({
   onFeedback(): void;
   onDismissDiscovery?(): void;
 }) {
+  const t = useT();
   const launcher = useRef<HTMLButtonElement>(null);
   const hint = useRef<HTMLElement>(null);
   const title = useId();
@@ -114,7 +116,7 @@ export function FeedbackLauncher({
             <button
               type="button"
               className="feedback-discovery-dismiss"
-              aria-label="Dismiss feedback hint"
+              aria-label={t('feedback.dismissHint')}
               onClick={() => {
                 onDismissDiscovery();
                 launcher.current?.focus({ preventScroll: true });

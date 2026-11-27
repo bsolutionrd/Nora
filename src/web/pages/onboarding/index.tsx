@@ -14,6 +14,7 @@ import { useBrowserTimeZone } from '../../hooks/use-browser-time-zone';
 import { modelReady } from '../../hooks/use-models';
 import { usePageData } from '../../hooks/use-page-data';
 import { api, ApiError, errorMessage } from '../../lib/api';
+import { useT } from '../../lib/i18n';
 import { subscribeAppEvents } from '../../lib/app-events';
 import { pageDataCache } from '../../lib/page-data-cache';
 import { analyticsForCurrentSession, captureAnalytics } from '../../lib/analytics';
@@ -71,6 +72,7 @@ export function Onboarding({
   onTraces?(enabled: boolean): Promise<void>;
 }) {
   useBrowserTimeZone();
+  const t = useT();
   const desktop = desktopRuntimeAvailable();
   const privacy = usageShared || (traces !== undefined && Boolean(onTraces));
   const models = usePageData<ModelsResponse>('/api/models');
@@ -279,13 +281,13 @@ export function Onboarding({
     retry();
   }
 
-  if (finishing && !completionFailed) return <SetupProgress title="Getting ready…" />;
+  if (finishing && !completionFailed) return <SetupProgress title={t('onboarding.setup.gettingReady')} />;
 
   if (finishing) {
     return (
       <SetupProgress
-        title="Setup needs another try."
-        description="Your progress is saved."
+        title={t('onboarding.setup.needsAnotherTry')}
+        description={t('onboarding.setup.progressSaved')}
         error={error}
       >
         {missing ? (
@@ -299,11 +301,13 @@ export function Onboarding({
               setPosition({ step: missing, arrived: 'back' });
             }}
           >
-            {missing === 'brain' ? 'Connect an AI provider' : 'Connect Gmail'}
+            {missing === 'brain'
+              ? t('onboarding.setup.connectAiProvider')
+              : t('onboarding.setup.connectGmail')}
           </Button>
         ) : (
           <Button variant="outline" onClick={retry}>
-            Try again
+            {t('common.tryAgain')}
           </Button>
         )}
       </SetupProgress>
@@ -323,7 +327,7 @@ export function Onboarding({
           onNext={next}
           onBack={() => void go(-1)}
           onSkip={skipped}
-          nextLabel={!desktop && step === 'join' ? 'Start chatting' : undefined}
+          nextLabel={!desktop && step === 'join' ? t('onboarding.setup.startChatting') : undefined}
           usageShared={usageShared}
           updatesEmail={updatesEmail}
           traces={

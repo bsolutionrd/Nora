@@ -3,10 +3,12 @@ import { mapLocationUrl, type Presentation } from '../../shared/presentation';
 import { ExternalLink, MapPin } from './icons';
 import { Button } from './ui';
 import { Tooltip } from './tooltip';
+import { useT } from '../lib/i18n';
 
 type PlacesVisual = Extract<Presentation, { type: 'map' }>;
 
 export function Places({ visual }: { visual: PlacesVisual }) {
+  const t = useT();
   const [selected, setSelected] = useState(visual.places[0]!.id);
   const [map, setMap] = useState(false);
   const plot = useRef<HTMLDivElement>(null);
@@ -131,7 +133,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
           <MapPin size={16} aria-hidden="true" />
           {visual.places.length} {visual.places.length === 1 ? 'place' : 'places'}
         </span>
-        <div className="places-view" role="group" aria-label="Location view">
+        <div className="places-view" role="group" aria-label={t('present.locationView')}>
           <Button variant="ghost" size="sm" aria-pressed={!map} onClick={() => setMap(false)}>
             Overview
           </Button>
@@ -156,7 +158,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
               <div
                 ref={plot}
                 className="places-plot"
-                aria-label="Relative location overview"
+                aria-label={t('present.relativeOverview')}
                 data-place-options
               >
                 {groups.map((group) => {
@@ -237,7 +239,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
             rel="noopener noreferrer"
             referrerPolicy="no-referrer"
           >
-            Open in Maps<span className="sr-only"> for {place.name}</span>
+            {t('present.openInMaps')}<span className="sr-only">{t('present.openInMapsFor', { name: place.name })}</span>
             <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>

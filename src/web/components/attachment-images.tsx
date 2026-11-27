@@ -10,6 +10,7 @@ import { useArtifactDrawer } from './artifact-context';
 import { StickerPlayer } from './sticker-player';
 import { AttachmentVideo } from './attachment-video';
 import { Button } from './ui';
+import { useT } from '../lib/i18n';
 export { ownedArtifactUrl } from '../lib/attachment-url';
 
 export interface ImagePreview {
@@ -111,6 +112,7 @@ function StickerVideo({ item }: { item: ImagePreview }) {
 }
 
 export function ImageGallery({ images }: { images: ImagePreview[] }) {
+  const t = useT();
   images = images.filter(
     (image) =>
       ownedArtifactUrl(image.url) && attachmentKind(image.mimeType ?? 'image/png', image.name),
@@ -151,7 +153,7 @@ export function ImageGallery({ images }: { images: ImagePreview[] }) {
                   variant="ghost"
                   size="icon"
                   aria-label={`Open ${image.name} in gallery`}
-                  title="Open in gallery"
+                  title={t('attach.openGallery')}
                   onClick={(event) =>
                     drawer.open(image.id, {
                       element: event.currentTarget,

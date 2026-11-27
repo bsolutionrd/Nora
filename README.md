@@ -1,3 +1,5 @@
+> **Nora** — fork en español de [Nod](https://github.com/n8n-io/nod) de n8n. Nora es el mismo agente personal de código abierto, con la app en español y marca propia. El proyecto original sigue en [n8n-io/nod](https://github.com/n8n-io/nod).
+
 <p align="center">
   <a href="https://nod.n8n.io#gh-dark-mode-only"><img src="docs/src/assets/readme/hero-dark.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>
   <a href="https://nod.n8n.io#gh-light-mode-only"><img src="docs/src/assets/readme/hero.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>

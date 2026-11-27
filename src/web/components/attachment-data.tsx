@@ -31,6 +31,8 @@ import {
 import { SlidesView } from './attachment-slides';
 import { Button, Skeleton } from './ui';
 import { Tabs } from './tabs';
+import { useT } from '../lib/i18n';
+import { t as tNow } from '../lib/i18n';
 
 type DataKind =
   | 'markdown'
@@ -63,11 +65,12 @@ const numberLike = /^[-+(]?[$€£¥]?\s?\d[\d,.\s]*%?\)?(?:\s?[$€£¥]|\s?[A-
 
 export function PreviewUnavailable({
   item,
-  message = 'Preview unavailable',
+  message,
 }: {
   item: ImagePreview;
   message?: string;
 }) {
+  const t = useT();
   return (
     <div className="artifact-empty" role="status">
       <FileGlyph name={item.name} mimeType={item.mimeType ?? ''} size={32} />
@@ -85,8 +88,9 @@ export function PreviewUnavailable({
 }
 
 export function PreviewLoading() {
+  const t = useT();
   return (
-    <div className="artifact-loading" role="status" aria-label="Loading preview">
+    <div className="artifact-loading" role="status" aria-label={t('attach.loadingPreview')}>
       {[72, 88, 64, 80, 46].map((width) => (
         <Skeleton key={width} style={{ width: `${width}%` }} />
       ))}
@@ -162,7 +166,7 @@ function parseCsv(text: string, delimiter: string) {
       if (cell.length < previewCellLength) cell += char;
     }
   }
-  if (quoted) throw new Error('Invalid CSV');
+  if (quoted) throw new Error(tNow('attach.invalidCsv'));
   if (row.length || cellStarted) {
     total += 1;
     if (rows.length < previewRows) rows.push([...row, cell].slice(0, previewColumns));
@@ -190,6 +194,7 @@ function columnName(index: number) {
 }
 
 function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: string): void }) {
+  const t = useT();
   const tabsId = useId();
   const [selected, setSelected] = useState(0);
   const multiple = sheets.length > 1;
@@ -229,7 +234,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
           <table>
             <thead>
               <tr>
-                <th aria-label="Row number" />
+                <th aria-label={t('attach.rowNumber')} />
                 {headings.map((heading, index) => (
                   <th key={index} scope="col" className={numeric[index] ? 'is-number' : undefined}>
                     {heading}
@@ -271,7 +276,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
           aria-labelledby={multiple ? `${tabsId}-${selected}` : undefined}
           tabIndex={multiple ? 0 : undefined}
         >
-          <span role="status">This sheet is empty.</span>
+          <span role="status">{t('attach.sheetEmpty')}</span>
         </div>
       )}
       {multiple && (
@@ -301,7 +306,7 @@ async function readWorkbook(buffer: ArrayBuffer): Promise<Sheet[]> {
       range &&
       (!Number.isFinite(range.e.r) || !Number.isFinite(range.e.c) || range.e.r < 0 || range.e.c < 0)
     )
-      throw new Error('Invalid spreadsheet range');
+      throw new Error(tNow('attach.invalidRange'));
     const rows = range
       ? (
           utils.sheet_to_json(sheet, {
@@ -440,7 +445,7 @@ function MarkdownView({ text }: { text: string }) {
                 <span>{children}</span>
               );
             },
-            img: ({ alt }) => <span>{alt || 'Image'}</span>,
+            img: ({ alt }) => <span>{alt || t('attach.imageAlt')}</span>,
             pre: ({ children }) => {
               const code = children as ReactElement<{ className?: string; children?: ReactNode }>;
               const language = /language-([\w+-]+)/.exec(code?.props?.className ?? '')?.[1];
@@ -518,6 +523,7 @@ export default function AttachmentData({
   thumbnail?: boolean;
   onDetail(detail: string): void;
 }) {
+  const t = useT();
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
   const [content, setContent] = useState<
     | { kind: 'text'; text: string }
@@ -544,14 +550,14 @@ export default function AttachmentData({
           signal: controller.signal,
           credentials: 'same-origin',
         });
-        if (!response.ok) throw new Error('File unavailable');
+        if (!response.ok) throw new Error(tNow('attach.fileUnavailable'));
         const data = await response.arrayBuffer();
-        if (data.byteLength > limits[kind]) throw new Error('File too large');
+        if (data.byteLength > limits[kind]) throw new Error(tNow('attach.fileTooLarge'));
         if (
           ['spreadsheet', 'document', 'presentation'].includes(kind) &&
           (await expandedSize(data)) > 200_000_000
         )
-          throw new Error('File too large');
+          throw new Error(tNow('attach.fileTooLarge'));
         const next =
           kind === 'spreadsheet'
             ? { kind: 'sheets' as const, sheets: await readWorkbook(data) }
@@ -617,9 +623,9 @@ export default function AttachmentData({
         item={item}
         message={
           left
-            ? 'This page tried to open a website'
+            ? t('attach.triedWebsite')
             : item.size > limits[kind]
-              ? 'This file is too large to preview'
+              ? t('attach.tooLargePreview')
               : undefined
         }
       />
@@ -642,14 +648,14 @@ export default function AttachmentData({
     return content.entries.length ? (
       <ArchiveView entries={content.entries} />
     ) : (
-      <PreviewUnavailable item={item} message="This archive is empty" />
+      <PreviewUnavailable item={item} message={t('attach.archiveEmpty')} />
     );
   if (source === null) return <PreviewLoading />;
   if (!source.trim())
     return (
       <div className="artifact-empty" role="status">
         <FileText size={32} aria-hidden="true" />
-        This file is empty.
+        {t('attach.fileEmpty')}
       </div>
     );
   if (kind === 'n8n-workflow' && mode === 'preview')

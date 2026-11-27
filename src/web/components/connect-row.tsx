@@ -3,6 +3,8 @@ import type { useAppSignIn } from '../hooks/use-app-sign-in';
 import { desktopLinksAvailable } from '../lib/desktop';
 import { cn } from '../lib/utils';
 import { Button } from './ui';
+import { useT } from '../lib/i18n';
+import { t as tNow } from '../lib/i18n';
 
 type SignIn = ReturnType<typeof useAppSignIn>;
 
@@ -46,15 +48,16 @@ export function ConnectRow({
 }
 
 export function signInIssue(signIn: SignIn) {
-  return signIn.pending && signIn.pollFailing ? 'Can’t check sign-in right now.' : '';
+  return signIn.pending && signIn.pollFailing ? tNow('connect.cantCheck') : '';
 }
 
 export function SignInActions({ signIn, onRestart }: { signIn: SignIn; onRestart(): void }) {
+  const t = useT();
   const recovery = signIn.stale || signIn.pollFailing;
   return (
     <div className="connect-row-actions" data-recovery={recovery ? true : undefined}>
       <span className="sr-only" role="status">
-        {signIn.pending === 'opening' ? 'Opening sign-in…' : 'Waiting for sign-in…'}
+        {signIn.pending === 'opening' ? t('apps.discovery.openingSignIn') : t('connect.waitingSignIn')}
       </span>
       <Button variant="ghost" size="sm" onClick={signIn.cancel}>
         Cancel
@@ -90,7 +93,7 @@ export function SignInActions({ signIn, onRestart }: { signIn: SignIn; onRestart
               signIn.openSignIn();
             }}
           >
-            Open sign-in
+            {t('models.openSignIn')}
           </a>
         </Button>
       ) : (

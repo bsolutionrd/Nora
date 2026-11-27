@@ -5,6 +5,7 @@ import { reactionEmoji } from '../../shared/emoji';
 import { reactionName } from '../lib/reactions';
 import { Loading } from './ui';
 import { currentTheme, subscribeTheme } from '../lib/theme';
+import { useT } from '../lib/i18n';
 
 const commonReactions = ['👍', '❤️', '😂', '🎉', '😮', '🙏'];
 
@@ -23,6 +24,7 @@ const EmojiCatalog = lazy(async () => {
   };
   return {
     default: function Catalog({ onSelect }: { onSelect(emoji: string, name: string): void }) {
+  const t = useT();
       const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => 'light');
       return (
         <EmojiPicker
@@ -32,17 +34,17 @@ const EmojiCatalog = lazy(async () => {
           height="100%"
           categoryIcons={categoryIcons}
           autoFocusSearch
-          searchPlaceholder="Search emoji"
+          searchPlaceholder={t('emoji.search')}
           previewConfig={{ showPreview: false }}
           categories={[
-            { category: Categories.SMILEYS_PEOPLE, name: 'Smileys and people' },
-            { category: Categories.ANIMALS_NATURE, name: 'Animals and nature' },
-            { category: Categories.FOOD_DRINK, name: 'Food and drink' },
-            { category: Categories.TRAVEL_PLACES, name: 'Travel and places' },
-            { category: Categories.ACTIVITIES, name: 'Activities' },
-            { category: Categories.OBJECTS, name: 'Objects' },
-            { category: Categories.SYMBOLS, name: 'Symbols' },
-            { category: Categories.FLAGS, name: 'Flags' },
+            { category: Categories.SMILEYS_PEOPLE, name: t('emoji.smileys') },
+            { category: Categories.ANIMALS_NATURE, name: t('emoji.animals') },
+            { category: Categories.FOOD_DRINK, name: t('emoji.food') },
+            { category: Categories.TRAVEL_PLACES, name: t('emoji.travel') },
+            { category: Categories.ACTIVITIES, name: t('emoji.activities') },
+            { category: Categories.OBJECTS, name: t('emoji.objects') },
+            { category: Categories.SYMBOLS, name: t('emoji.symbols') },
+            { category: Categories.FLAGS, name: t('emoji.flags') },
           ]}
           onEmojiClick={(selection) => {
             if (!selection.isCustom)
@@ -65,6 +67,7 @@ export default function ReactionPicker({
   onExpand(): void;
   onSelect(emoji: string, name: string): void;
 }) {
+  const t = useT();
   const strip = useRef<HTMLDivElement>(null);
   const initial = Math.max(0, commonReactions.indexOf(reactionEmoji(selected ?? '')));
   const [active, setActive] = useState(initial);
@@ -76,7 +79,7 @@ export default function ReactionPicker({
   }, [expanded]);
   if (expanded)
     return (
-      <Suspense fallback={<Loading label="Loading emoji…" />}>
+      <Suspense fallback={<Loading label={t('emoji.loading')} />}>
         <EmojiCatalog onSelect={onSelect} />
       </Suspense>
     );
@@ -84,7 +87,7 @@ export default function ReactionPicker({
     <div
       className="chat-reaction-strip"
       role="toolbar"
-      aria-label="Quick reactions"
+      aria-label={t('emoji.quickReactions')}
       ref={strip}
       onKeyDown={(event) => {
         if (
@@ -123,11 +126,11 @@ export default function ReactionPicker({
           </button>
         </Tooltip>
       ))}
-      <Tooltip content="More emoji">
+      <Tooltip content={t('emoji.more')}>
         <button
           type="button"
           className="chat-reaction-more"
-          aria-label="More emoji"
+          aria-label={t('emoji.more')}
           tabIndex={active === commonReactions.length ? 0 : -1}
           onFocus={() => setActive(commonReactions.length)}
           onClick={onExpand}

@@ -4,6 +4,7 @@ import { OnboardingFrame } from '../frame';
 import { Button, Notice } from '../../../components/ui';
 import { analyticsForCurrentSession } from '../../../lib/analytics';
 import { errorMessage } from '../../../lib/api';
+import { useT, t as translate } from '../../../lib/i18n';
 import { desktopSetup, completeDesktopPreferences } from '../../../lib/desktop';
 import { Messages } from '../motion';
 
@@ -14,6 +15,7 @@ export function DesktopPreferencesSetup({
   onReady(): void;
   steps: readonly OnboardingStep[];
 }) {
+  const t = useT();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const ready = useRef(onReady);
@@ -35,7 +37,7 @@ export function DesktopPreferencesSetup({
       .then((value) => {
         if (!current) return;
         if (value.preferenceStep !== 'complete')
-          throw new Error('Nod couldn’t finish setup. Try again.');
+          throw new Error(translate('onboarding.preferences.couldNotFinish'));
         ready.current();
       })
       .catch((cause) => {
@@ -60,7 +62,7 @@ export function DesktopPreferencesSetup({
                 setRetry((value) => value + 1);
               }}
             >
-              Try again
+              {t('common.tryAgain')}
             </Button>
           </Notice>
         )}

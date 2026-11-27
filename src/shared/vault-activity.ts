@@ -1,23 +1,23 @@
 import type { VaultActivityEntry, VaultActivityReason } from './contracts';
 
 export const vaultReasons: Record<VaultActivityReason, string> = {
-  owner: 'You requested it',
-  asked: 'You asked',
-  schedule: 'Schedule',
-  always: 'Always for this site',
-  allowed: 'You allowed it',
-  revoked: 'You removed access',
-  entered: 'You entered it',
-  picked: 'You chose it',
-  mailbox: 'From your email',
-  readonly: 'Read-only work',
-  background: 'Background work',
-  injection: 'A page had instructions',
-  unrequested: 'You didn’t mention it',
-  rule: 'Your rule',
-  payment: 'You approved',
-  code_typed: 'You approved',
-  said_yes: 'You approved',
+  owner: 'Tú lo solicitaste',
+  asked: 'Tú lo pediste',
+  schedule: 'Programación',
+  always: 'Siempre para este sitio',
+  allowed: 'Tú lo permitiste',
+  revoked: 'Quitaste el acceso',
+  entered: 'Tú lo escribiste',
+  picked: 'Tú lo elegiste',
+  mailbox: 'Desde tu correo',
+  readonly: 'Trabajo de solo lectura',
+  background: 'Trabajo en segundo plano',
+  injection: 'Una página tenía instrucciones',
+  unrequested: 'Tú no lo mencionaste',
+  rule: 'Tu regla',
+  payment: 'Tú lo aprobaste',
+  code_typed: 'Tú lo aprobaste',
+  said_yes: 'Tú lo aprobaste',
 };
 
 function formatMoney(amount: { minor: number; currency: string }, locale?: string) {
@@ -29,7 +29,7 @@ function site(origin: string) {
   try {
     return new URL(origin).host.replace(/^www\./, '');
   } catch {
-    return 'Website';
+    return 'Sitio web';
   }
 }
 
@@ -39,22 +39,22 @@ export function vaultActivityTitle(entry: VaultActivityEntry, locale?: string) {
   const card = entry.itemKind === 'card';
   switch (entry.action) {
     case 'card':
-      return `Submitted card for ${amount}at ${where}`;
+      return `Se envió la tarjeta por ${amount}en ${where}`;
     case 'uncertain':
-      return `Result unknown at ${where}`;
+      return `Resultado desconocido en ${where}`;
     case 'permission':
-      return card ? 'Changed payment permission' : `Changed access to ${where}`;
+      return card ? 'Se cambió el permiso de pago' : `Se cambió el acceso a ${where}`;
     case 'reveal':
-      return card ? 'Revealed a saved card value' : `Revealed a saved value for ${where}`;
+      return card ? 'Se mostró un valor guardado de la tarjeta' : `Se mostró un valor guardado de ${where}`;
     case 'session':
-      return `Opened a saved session on ${where}`;
+      return `Se abrió una sesión guardada en ${where}`;
     case 'code':
-      return `Entered a code on ${where}`;
+      return `Se escribió un código en ${where}`;
     case 'held':
-      return card ? `Didn’t pay at ${where}` : `Didn’t sign in to ${where}`;
+      return card ? `No se pagó en ${where}` : `No se inició sesión en ${where}`;
     case 'asked':
-      return card ? `Asked to pay ${amount}at ${where}` : `Asked to sign in to ${where}`;
+      return card ? `Se pidió pagar ${amount}en ${where}` : `Se pidió iniciar sesión en ${where}`;
     default:
-      return `Submitted a login to ${where}`;
+      return `Se envió un inicio de sesión a ${where}`;
   }
 }

@@ -13,6 +13,7 @@ import { AppDiscoveryDialog } from './app-discovery-dialog';
 import { ServiceLogo } from './service-logo';
 import { usePrivateEntry } from './private-entry';
 import { Button } from './ui';
+import { useT, t as tNow } from '../lib/i18n';
 
 const icons = { vault: KeyRound, website: Globe2, app: Link2 };
 const paymentLink = /^\/payments\/([a-f0-9-]{36})\/?$/i;
@@ -153,6 +154,7 @@ function SetupAction({
   app?: AppSetupStatus['apps'][number];
   onConnect(href: string, trigger: HTMLButtonElement): void;
 }) {
+  const t = useT();
   const Icon = icons[setup];
   const entry = usePrivateEntry();
   if (setup === 'app')
@@ -171,13 +173,13 @@ function SetupAction({
           data-setup={setup}
           className="setup-app-action"
           disabled={app?.available === false}
-          aria-label={`${app?.available === false ? 'Expired' : 'Connect'} ${app?.name ?? label.replace(/^Connect\s+/i, '')}`}
+          aria-label={`${app?.available === false ? t('setup.expired') : t('setup.connect')} ${app?.name ?? label.replace(/^Connect\s+/i, '')}`}
           onClick={(event) => {
             captureAnalytics('setup_link_clicked', { setup });
             onConnect(href, event.currentTarget);
           }}
         >
-          {app?.available === false ? 'Expired' : 'Connect'}
+          {app?.available === false ? t('setup.expired') : t('setup.connect')}
         </Button>
       </div>
     );
@@ -298,8 +300,8 @@ export function SetupActions({
     try {
       if (popup) {
         popup.opener = null;
-        popup.document.title = 'Connect to Nod';
-        popup.document.body.textContent = 'Preparing secure sign-in…';
+        popup.document.title = tNow('apps.connectToNora');
+        popup.document.body.textContent = tNow('apps.preparingSignIn');
       }
     } catch {}
     const previous = apps.get(href);
@@ -333,7 +335,7 @@ export function SetupActions({
         }
         const app = result.apps.get(href);
         if (!app || app.available === false) {
-          fail(app?.error ?? 'This sign-in link is no longer available. Ask Nod to connect again.');
+          fail(app?.error ?? tNow('setup.linkUnavailable'));
           return;
         }
         if (app.pairingConfirmed === true) {
@@ -347,7 +349,7 @@ export function SetupActions({
         if (!current()) return;
       }
       if (Date.now() >= deadline) {
-        fail('The sign-in link expired. Ask Nod to connect again.');
+        fail(tNow('setup.linkExpired'));
         return;
       }
       timer.current = window.setTimeout(() => void check(), 5000);
@@ -364,7 +366,7 @@ export function SetupActions({
       const app = result.apps.get(href);
       if (!app || app.available === false) {
         popup?.close();
-        fail(app?.error ?? 'This sign-in link could not be opened. Ask Nod to connect again.');
+        fail(app?.error ?? t('setup.linkNotOpened'));
         return;
       }
       const pairingConfirmed = app.pairingConfirmed === true;
@@ -427,7 +429,7 @@ export function SetupActions({
     } catch {
       popup?.close();
       if (!current()) return;
-      fail('This sign-in link could not be opened. Ask Nod to connect again.');
+      fail(t('setup.linkNotOpened'));
     }
   }
   const pending = actions.filter(

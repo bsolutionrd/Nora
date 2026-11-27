@@ -4,14 +4,17 @@ import type { WorkspaceCommand } from '../../shared/contracts';
 import type { TrustStep } from '../../shared/trust';
 import { usePageData } from '../hooks/use-page-data';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, Loading, Notice } from './ui';
+import { useT, t as tNow } from '../lib/i18n';
 
 type Command = NonNullable<TrustStep['command']>;
 
 function commandStatus(command: Command) {
-  if (command.state === 'running') return 'Running';
-  if (command.state === 'interrupted') return 'Interrupted';
-  if (command.state === 'failed') return 'Failed';
-  return command.exitCode === null ? 'Finished' : `Exit ${command.exitCode}`;
+  if (command.state === 'running') return tNow('workspace.running');
+  if (command.state === 'interrupted') return tNow('workspace.interrupted');
+  if (command.state === 'failed') return tNow('workspace.failed');
+  return command.exitCode === null
+    ? tNow('workspace.finished')
+    : tNow('workspace.exitCode', { code: command.exitCode });
 }
 
 export function WorkspaceCommandLine({ command, onOpen }: { command: Command; onOpen(): void }) {
@@ -36,9 +39,10 @@ export function WorkspaceCommandLine({ command, onOpen }: { command: Command; on
 }
 
 function CommandOutput({ id }: { id: string }) {
+  const t = useT();
   const data = usePageData<{ command: WorkspaceCommand }>(`/api/trust/commands/${id}`);
   if (data.error) return <Notice>{data.error}</Notice>;
-  if (!data.data) return <Loading label="Loading output…" />;
+  if (!data.data) return <Loading label={t('workspace.loadingOutput')} />;
   const { command } = data.data;
   return (
     <>
@@ -48,12 +52,12 @@ function CommandOutput({ id }: { id: string }) {
         data-exit={command.exitCode ?? ''}
       >
         {commandStatus(command)}
-        {command.helper && <span>Helper</span>}
+        {command.helper && <span>{t('workspace.helper')}</span>}
       </p>
-      <pre className="workspace-command-code" tabIndex={0} aria-label="Command">
+      <pre className="workspace-command-code" tabIndex={0} aria-label={t('workspace.commandLabel')}>
         <code>{command.command}</code>
       </pre>
-      <h3 className="workspace-command-output-title">Saved output</h3>
+      <h3 className="workspace-command-output-title">{t('workspace.savedOutput')}</h3>
       {command.output ? (
         <pre className="workspace-command-output" tabIndex={0}>
           {command.output}
@@ -61,8 +65,8 @@ function CommandOutput({ id }: { id: string }) {
       ) : (
         <p className="workspace-command-empty">
           {command.state === 'running'
-            ? 'Output is saved when the command ends.'
-            : 'No output was recorded.'}
+            ? t('workspace.savedWhenEnds')
+            : t('workspace.noOutput')}
         </p>
       )}
     </>
@@ -70,6 +74,7 @@ function CommandOutput({ id }: { id: string }) {
 }
 
 export function WorkspaceCommandDialog({ id, onClose }: { id: string; onClose(): void }) {
+  const t = useT();
   const opener = useRef(document.activeElement);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -83,8 +88,8 @@ export function WorkspaceCommandDialog({ id, onClose }: { id: string; onClose():
           }
         }}
       >
-        <DialogTitle>Workspace command</DialogTitle>
-        <DialogDescription>Commands run in Nod's isolated workspace.</DialogDescription>
+        <DialogTitle>{t('workspace.title')}</DialogTitle>
+        <DialogDescription>{t('workspace.description')}</DialogDescription>
         <CommandOutput id={id} />
       </DialogContent>
     </Dialog>

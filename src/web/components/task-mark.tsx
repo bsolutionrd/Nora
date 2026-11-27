@@ -1,3 +1,5 @@
+import { t as tNow } from '../lib/i18n';
+
 export function TaskMark({
   status,
   size = 19,
@@ -13,7 +15,13 @@ export function TaskMark({
       width={size}
       height={size}
       role="img"
-      aria-label={status === 'needs_you' ? 'Needs you' : status === 'done' ? 'Done' : 'Working'}
+      aria-label={
+        status === 'needs_you'
+          ? tNow('taskStack.needsYou')
+          : status === 'done'
+            ? tNow('status.succeeded')
+            : tNow('status.running')
+      }
     >
       {status === 'needs_you' ? (
         <>

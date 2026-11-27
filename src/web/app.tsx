@@ -23,6 +23,7 @@ import { DesktopUpdateToast } from './components/desktop-update-toast';
 import { SidebarToggle } from './components/sidebar-toggle';
 import { FeedbackDialog } from './components/feedback';
 import { createFeedbackCapture } from './lib/feedback-capture';
+import { useT } from './lib/i18n';
 import { navigate, replaceNavigation, sidebarItems, subscribeNavigation } from './lib/navigation';
 import { appPagePath, preparedWorkId } from '../shared/app-links';
 import { BrowserWindow } from './pages/browser';
@@ -110,6 +111,7 @@ function Workspace({
   settings: ReactNode;
   onReturnToMemory?(): void;
 }) {
+  const t = useT();
   const { state, streams, error, connected, refresh, resetConversation } = useAppState(
     session.user!.id,
   );
@@ -199,7 +201,7 @@ function Workspace({
       className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''} ${entering ? 'shell-entering' : ''} ${settingsPage(path) ? 'settings-open' : ''}`}
     >
       <a href="#workspace" className="skip-link">
-        Skip to content
+        {t('app.skipToContent')}
       </a>
       {desktopSettingsAvailable() && <DesktopToolbar actionsRef={setToolbarActions} />}
       {!settingsPage(path) && (
@@ -265,7 +267,7 @@ function Workspace({
                 <div className="initial-loading">
                   <Notice>{error}</Notice>
                   <Button variant="outline" onClick={() => void refresh()}>
-                    Try again
+                    {t('common.tryAgain')}
                   </Button>
                 </div>
               ) : (
@@ -291,10 +293,10 @@ function Workspace({
               !preparedWorkId(path) &&
               !sidebarItems.some((item) => item.path === path) && (
                 <div className="empty-state">
-                  <h1>This page isn’t here.</h1>
+                  <h1>{t('app.pageNotHere')}</h1>
                   <Button variant="outline" onClick={() => navigate('/')}>
                     <ArrowLeft size={16} />
-                    Back to chat
+                    {t('app.backToChat')}
                   </Button>
                 </div>
               )}
@@ -541,9 +543,9 @@ function AuthenticatedApp({
     <>
       {!allowed ? (
         <main className="empty-state">
-          <h1>This page isn’t here.</h1>
+          <h1>{t('app.pageNotHere')}</h1>
           <Button variant="outline" onClick={() => navigate('/')}>
-            Back to chat
+            {t('app.backToChat')}
           </Button>
         </main>
       ) : path === '/browser' ? (
@@ -675,6 +677,7 @@ function AccountApp({
   feedbackRequest: number;
   onFeedbackHandled(): void;
 }) {
+  const t = useT();
   const { session } = sessionState;
   useEffect(() => {
     if (!sessionState.loading && (!session?.user || !session.settings)) desktopRendererReady();
@@ -715,16 +718,16 @@ function AccountApp({
     else
       return (
         <main className="empty-state">
-          <p>Open Nod in the desktop app.</p>
+          <p>{t('app.openInDesktopApp')}</p>
         </main>
       );
-  if (sessionState.loading) return <SetupProgress title="Opening Nod…" />;
+  if (sessionState.loading) return <SetupProgress title={t('app.openingNora')} />;
   if (!session?.user || !session.settings)
     return (
       <main className="initial-loading">
-        <Notice>{sessionState.error || 'Nod could not be opened.'}</Notice>
+        <Notice>{sessionState.error || t('app.couldNotOpen')}</Notice>
         <Button variant="outline" onClick={() => void sessionState.refresh()}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       </main>
     );
@@ -774,7 +777,7 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     <>
       {desktopSettingsAvailable() && <div className="desktop-titlebar" aria-hidden="true" />}
       {updating ? (
-        <SetupProgress title="Updating Nod…" description="Nod reopens when it’s done." />
+        <SetupProgress title={t('app.updatingNora')} description={t('app.reopensWhenDone')} />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Privacy />
       ) : (

@@ -133,8 +133,8 @@ const testInstall =
   app.isPackaged &&
   JSON.parse(await readFile(join(desktopRoot, 'package.json'), 'utf8')).nodBuild?.testProfile ===
     true;
-const appName = testInstall ? 'nod Setup Test' : 'Nod';
-app.setName(process.platform === 'darwin' && app.isPackaged && !testInstall ? 'nod' : appName);
+const appName = testInstall ? 'nod Setup Test' : 'Nora';
+app.setName(process.platform === 'darwin' && app.isPackaged && !testInstall ? 'nora' : appName);
 const developmentDataRoot =
   !app.isPackaged || testInstall ? process.env.NOD_DESKTOP_USER_DATA : undefined;
 if (developmentDataRoot && !isAbsolute(developmentDataRoot))
@@ -312,11 +312,11 @@ let status = {
   unlockingKeys: false,
   phase: 'idle',
   stage: 'computer',
-  message: 'Set up Nod on your computer.',
+  message: 'Configura Nora en tu computadora.',
   runtime: {
     phase: 'idle',
     stage: 'computer',
-    message: 'Your computer will prepare in the background.',
+    message: 'Tu computadora se preparará en segundo plano.',
     needsRuntimeArchive: false,
   },
 };
@@ -513,7 +513,7 @@ async function installWslOnce() {
       runtime: {
         ...status.runtime,
         message:
-          'Restart your PC to finish installing WSL. Nod’s browser and workspace start after that.',
+          'Reinicia tu PC para terminar de instalar WSL. El navegador y el espacio de trabajo de Nora arrancan después.',
         needsWsl: false,
       },
     });
@@ -556,9 +556,9 @@ const readinessNotice = createReadinessNotice({
     if (!Notification.isSupported() || isQuietTime(saved.preferences)) return true;
     const notification = new Notification({
       silent: !preferences.notificationSound,
-      title: 'Nod is ready',
+      title: 'Nora está lista',
       icon: notificationIcon,
-      body: onboardingCompleted ? 'You can chat with Nod now.' : 'Come back to finish setup.',
+      body: onboardingCompleted ? 'Ya puedes chatear con Nora.' : 'Vuelve para terminar la configuración.',
     });
     displayedNotifications.add(notification);
     notification.on('show', () => {
@@ -629,7 +629,7 @@ function update(value) {
     delete status.details;
   for (const window of [setupWindow, engineWindow])
     if (window && !window.isDestroyed()) window.webContents.send('nod:status', status);
-  if (tray) tray.setToolTip(`Nod — ${status.phase === 'ready' ? 'Running' : status.message}`);
+  if (tray) tray.setToolTip(`Nora — ${status.phase === 'ready' ? 'En ejecución' : status.message}`);
   refreshTray();
   showDownloadProgress();
   updateReadinessNotice();
@@ -850,7 +850,7 @@ async function notifyAssistantMessage(message, threadId) {
     return;
   const notification = new Notification({
     silent: !preferences.notificationSound,
-    title: 'Nod',
+    title: 'Nora',
     icon: notificationIcon,
     body: assistantNotificationPreview(message, knownSecrets),
   });
@@ -884,9 +884,9 @@ function showNotificationConfirmation() {
   if (!preferences.notifications || quitting || !Notification.isSupported()) return;
   const notification = new Notification({
     silent: !preferences.notificationSound,
-    title: 'Nod',
+    title: 'Nora',
     icon: notificationIcon,
-    body: 'Notifications are on.',
+    body: 'Las notificaciones están activadas.',
   });
   displayedNotifications.add(notification);
   notification.on('show', () => {
@@ -1039,11 +1039,11 @@ function saveEngineDownload(event, item, sender, frame) {
     onError: async (recoveryPath) => {
       const { response } = await dialog.showMessageBox({
         type: 'warning',
-        message: 'Nod could not save the file to Downloads.',
+        message: 'Nora no pudo guardar el archivo en Descargas.',
         detail: recoveryPath
-          ? 'The downloaded file is available in a temporary folder.'
-          : 'Try downloading the file again.',
-        buttons: recoveryPath ? ['Show file', 'Close'] : ['OK'],
+          ? 'El archivo descargado está disponible en una carpeta temporal.'
+          : 'Intenta descargar el archivo de nuevo.',
+        buttons: recoveryPath ? ['Mostrar archivo', 'Cerrar'] : ['OK'],
         cancelId: recoveryPath ? 1 : 0,
         noLink: true,
       });
@@ -1071,12 +1071,12 @@ function trustedAppURL(value) {
 }
 
 function allowSetup(event) {
-  if (!isSetup(event)) throw new Error('This action is unavailable.');
+  if (!isSetup(event)) throw new Error('Esta acción no está disponible.');
 }
 
 function allowLocalRuntime(event) {
   if (!isSetup(event) && !(isEngine(event) && !remoteConnection))
-    throw new Error('This action is unavailable.');
+    throw new Error('Esta acción no está disponible.');
 }
 
 async function openExternal(value) {
@@ -1219,7 +1219,7 @@ function showSettings(section = 'general', loading = false) {
     ...bounds,
     minWidth: Math.min(700, bounds.width),
     minHeight: Math.min(600, bounds.height),
-    title: 'Nod',
+    title: 'Nora',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 20, y: 17 } } : {}),
@@ -1239,11 +1239,11 @@ function showSettings(section = 'general', loading = false) {
   const failed = () => {
     if (quitting || window.isDestroyed() || !pendingRenderers.has(window)) return;
     window.destroy();
-    update({ windowError: 'Nod could not open setup. Try again.' });
+    update({ windowError: 'Nora no pudo abrir la configuración. Inténtalo de nuevo.' });
     void dialog.showMessageBox({
       type: 'error',
-      message: 'Nod could not open setup.',
-      detail: 'Close and reopen Nod to try again. Your progress is saved.',
+      message: 'Nora no pudo abrir la configuración.',
+      detail: 'Cierra y vuelve a abrir Nora para intentarlo de nuevo. Tu progreso está guardado.',
       buttons: ['OK'],
     });
   };
@@ -1360,7 +1360,7 @@ function showEngine({ focus = true } = {}) {
     ...bounds,
     minWidth: Math.min(700, bounds.width),
     minHeight: Math.min(600, bounds.height),
-    title: 'Nod',
+    title: 'Nora',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 20, y: 17 } } : {}),
@@ -1382,7 +1382,7 @@ function showEngine({ focus = true } = {}) {
       `Window renderer stopped (${details.reason}, code ${details.exitCode}).`,
     ).catch(() => {});
     window.destroy();
-    update({ windowError: 'Nod’s window stopped unexpectedly. Try again or report the bug.' });
+    update({ windowError: 'La ventana de Nora se detuvo inesperadamente. Inténtalo de nuevo o reporta el error.' });
     void showSettings('general', true);
   });
   const failed = () => {
@@ -1390,7 +1390,7 @@ function showEngine({ focus = true } = {}) {
     welcomeNavigation ||= initialWelcome;
     replayingProductOnboarding ||= initialReplay;
     window.destroy();
-    update({ windowError: 'Nod could not open. Try again.' });
+    update({ windowError: 'Nora no pudo abrirse. Inténtalo de nuevo.' });
     if (!setupWindow && (!previousSetup || engineFocusRequested))
       void showSettings('general', true);
   };
@@ -1854,7 +1854,7 @@ function captureLocalSetup() {
 }
 
 async function engineRequest(path, options = {}) {
-  if (!engineBound) throw new Error('Nod is not ready.');
+  if (!engineBound) throw new Error('Nora no está lista.');
   return fetch(`${engineOrigin}${path}`, {
     ...options,
     headers: { ...options.headers, ...authenticationHeaders() },
@@ -1962,8 +1962,8 @@ async function checkRemoteConnection(connection) {
     await response.body?.cancel().catch(() => {});
     throw new Error(
       response.status === 401 || response.status === 403
-        ? 'Your server rejected this token. Check its address and authentication token.'
-        : `This address did not respond as a Nod server (HTTP ${response.status}).`,
+        ? 'Tu servidor rechazó este token. Revisa su dirección y el token de autenticación.'
+        : `Esta dirección no respondió como un servidor de Nora (HTTP ${response.status}).`,
     );
   }
   let account;
@@ -1977,7 +1977,7 @@ async function checkRemoteConnection(connection) {
     account.user.id.length > 200 ||
     typeof account.settings?.onboardingCompleted !== 'boolean'
   )
-    throw new Error('This address did not respond as a Nod server.');
+    throw new Error('Esta dirección no respondió como un servidor de Nora.');
   const revision = account.settings.usageDataRevision;
   const usageDataRevision =
     typeof revision === 'string' && /^(?:0|[1-9]\d{0,18})$/.test(revision) ? revision : null;
@@ -1994,7 +1994,7 @@ async function checkRemoteConnection(connection) {
 }
 
 async function startRemote(connection) {
-  update({ remote: true, phase: 'starting', message: 'Connecting to your server.' });
+  update({ remote: true, phase: 'starting', message: 'Conectando con tu servidor.' });
   const connected = await checkRemoteConnection(connection);
   if (quitting) return;
   remoteConnection = { url: connected.url, token: connected.token, owner: connected.owner };
@@ -2021,10 +2021,10 @@ async function startRemote(connection) {
   });
   update({
     phase: 'ready',
-    message: 'Connected to your server.',
+    message: 'Conectado a tu servidor.',
     needsServerConnection: false,
     engineReady: true,
-    runtime: { phase: 'ready', message: 'Your server is ready.' },
+    runtime: { phase: 'ready', message: 'Tu servidor está listo.' },
   });
   synchronizeNotifications();
   if (!openedInBackground || openWindow()) showEngine();
@@ -2056,7 +2056,7 @@ async function startRemote(connection) {
 }
 
 async function saveConnection(input) {
-  if (quitting) throw new Error('Nod is closing.');
+  if (quitting) throw new Error('Nora se está cerrando.');
   if (input !== null) {
     if (!input || typeof input !== 'object' || Array.isArray(input))
       throw new Error('Enter your server address and authentication token.');
@@ -2135,8 +2135,8 @@ function watchWaiting() {
 function runTime(at) {
   const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(at);
   return at.toDateString() === new Date().toDateString()
-    ? `at ${time}`
-    : `on ${new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(at)} at ${time}`;
+    ? `a las ${time}`
+    : `el ${new Intl.DateTimeFormat('es', { weekday: 'long' }).format(at)} a las ${time}`;
 }
 
 function workNames(running) {
@@ -2144,12 +2144,12 @@ function workNames(running) {
     ...new Set(
       running.map((turn) =>
         turn?.task
-          ? 'a task'
+          ? 'una tarea'
           : turn?.visible
-            ? 'a reply in your chat'
+            ? 'una respuesta en tu chat'
             : turn?.source === 'schedule'
-              ? 'a scheduled task'
-              : 'a background check',
+              ? 'una tarea programada'
+              : 'una comprobación en segundo plano',
       ),
     ),
   ];
@@ -2159,21 +2159,21 @@ async function stoppedWork() {
   if (!engine || !engineReady || remoteConnection) return '';
   const current = await checkWaiting();
   if (!current)
-    return 'Nod could not check its work. Turning off now may stop work in progress, and scheduled tasks won’t run until you open Nod again.';
+    return 'Nora no pudo comprobar su trabajo. Apagar ahora puede detener trabajo en curso, y las tareas programadas no se ejecutarán hasta que vuelvas a abrir Nora.';
   const work = workNames(current.running);
   const next =
     current.next && current.next.at.getTime() - Date.now() < 86_400_000
-      ? `${current.next.title} won’t run ${runTime(current.next.at)}`
+      ? `${current.next.title} no se ejecutará ${runTime(current.next.at)}`
       : '';
   const channels = current.channels.length
-    ? `${new Intl.ListFormat('en').format(current.channels.map((name) => (name === 'telegram' ? 'Telegram' : 'WhatsApp')))} won’t get replies`
+    ? `${new Intl.ListFormat('es').format(current.channels.map((name) => (name === 'telegram' ? 'Telegram' : 'WhatsApp')))} no recibirán respuestas`
     : '';
   return [
-    work.length ? `Turning off now stops ${new Intl.ListFormat('en').format(work)}.` : '',
+    work.length ? `Apagar ahora detiene ${new Intl.ListFormat('es').format(work)}.` : '',
     next && channels
-      ? `${next}, and ${channels}, until you open Nod again.`
+      ? `${next}, y ${channels}, hasta que vuelvas a abrir Nora.`
       : next || channels
-        ? `${next || channels} until you open Nod again.`
+        ? `${next || channels} hasta que vuelvas a abrir Nora.`
         : '',
   ]
     .filter(Boolean)
@@ -2186,9 +2186,9 @@ async function turnOff() {
   if (stopping) {
     const { response } = await dialog.showMessageBox({
       type: 'warning',
-      message: 'Turn off Nod?',
+      message: '¿Apagar Nora?',
       detail: stopping,
-      buttons: ['Turn Off', 'Cancel'],
+      buttons: ['Apagar', 'Cancelar'],
       defaultId: 0,
       cancelId: 1,
       noLink: true,
@@ -2229,9 +2229,9 @@ async function showKeptOnNotice() {
     return;
   await settings.saveKeptOnNotice();
   const notification = new Notification({
-    title: 'Nod is still on',
+    title: 'Nora sigue encendida',
     icon: notificationIcon,
-    body: `Open it or turn it off from the ${process.platform === 'darwin' ? 'menu bar' : 'tray'}.`,
+    body: `Ábrela o apágala desde la ${process.platform === 'darwin' ? 'barra de menús' : 'bandeja'}.`,
     silent: !preferences.notificationSound,
   });
   displayedNotifications.add(notification);
@@ -2280,7 +2280,7 @@ async function stopEngine() {
       }
       finalTimeout = setTimeout(
         () =>
-          reject(new Error('The previous Nod process has not stopped. Quit and reopen the app.')),
+          reject(new Error('El proceso anterior de Nora no se ha detenido. Sal y vuelve a abrir la app.')),
         5000,
       );
     }, 20_000);
@@ -2312,12 +2312,12 @@ async function transferWelcome() {
         const failure = await response.json().catch(() => undefined);
         const reason = typeof failure?.error === 'string' ? failure.error.trim() : '';
         throw new Error(
-          `Nod could not save your choice (HTTP ${response.status})${reason ? `: ${reason.replace(/[.\s]+$/, '')}` : ''}. Try again.`,
+          `Nora no pudo guardar tu elección (HTTP ${response.status})${reason ? `: ${reason.replace(/[.\s]+$/, '')}` : ''}. Inténtalo de nuevo.`,
         );
       }
       const result = await response.json();
       if (result.settings?.usageData !== saved.welcome.usageData)
-        throw new Error('Nod could not confirm your choice. Try again.');
+        throw new Error('Nora no pudo confirmar tu elección. Inténtalo de nuevo.');
       await settings.acknowledgeWelcome(saved.welcome);
     }
     if (engineFailure) throw new Error(engineFailure);
@@ -2327,7 +2327,7 @@ async function transferWelcome() {
     if (computerState?.error?.code === 'NOD_WSL_REQUIRED') void installWslOnce();
     update({
       phase: engineReady ? 'ready' : 'preparing',
-      message: engineReady ? 'Nod is running on your computer.' : status.runtime.message,
+      message: engineReady ? 'Nora está ejecutándose en tu computadora.' : status.runtime.message,
       error: undefined,
     });
     if (pendingFeedback || foregroundWindow()) showEngine();
@@ -2345,13 +2345,13 @@ async function transferWelcome() {
 }
 
 async function saveRendererSettings(event, value) {
-  if (!isSetup(event) && !isEngine(event)) throw new Error('This action is unavailable.');
-  if (quitting) throw new Error('Nod is closing.');
+  if (!isSetup(event) && !isEngine(event)) throw new Error('Esta acción no está disponible.');
+  if (quitting) throw new Error('Nora se está cerrando.');
   const allowed = ['theme', 'notifications', 'notificationSound', 'launchAtLogin', 'keepAwake'];
   if (isEngine(event) && value?.onboardingCompleted === true && Object.keys(value).length === 1) {
     if (!remoteConnection) await reconcileLocalSetup(true);
     else if (!(await accountSetupComplete()))
-      throw new Error('Finish onboarding before continuing.');
+      throw new Error('Termina la configuración inicial antes de continuar.');
     for (const window of engineWindows) deliverAppLink(window);
     return readDesktopSettings();
   }
@@ -2372,7 +2372,7 @@ async function saveRendererSettings(event, value) {
       setOpenAtLogin(value.launchAtLogin);
       if (opensAtLogin() !== value.launchAtLogin)
         throw new Error(
-          'Open at login could not be updated. Check Nod in your computer’s login items, then try again.',
+          'No se pudo actualizar la apertura al iniciar sesión. Revisa Nora en los ítems de inicio de sesión de tu computadora y luego inténtalo de nuevo.',
         );
     } catch (error) {
       if (value.onboardingPreferenceStep !== 'complete' || value.launchAtLogin !== true)
@@ -2405,7 +2405,7 @@ async function saveRendererSettings(event, value) {
   applyPreferences(saved);
   if (confirmNotifications) showNotificationConfirmation();
   for (const window of engineWindows) deliverAppLink(window);
-  if (!['preparing', 'starting', 'error'].includes(status.phase)) update({ message: 'Ready.' });
+  if (!['preparing', 'starting', 'error'].includes(status.phase)) update({ message: 'Listo.' });
   return readDesktopSettings();
 }
 
@@ -2413,26 +2413,26 @@ async function accountSetupComplete() {
   const response = await engineRequest('/api/session');
   if (!response.ok)
     throw new Error(
-      `Nod could not read account setup: ${response.status} ${bounded(await response.text()) || response.statusText}`,
+      `Nora no pudo leer la configuración de la cuenta: ${response.status} ${bounded(await response.text()) || response.statusText}`,
     );
   return (await response.json()).settings?.onboardingCompleted === true;
 }
 
 async function reconcileLocalSetup(required = false) {
   if (remoteConnection || !engine || !enginePreferencesReady || quitting)
-    throw new Error('Local setup is unavailable.');
+    throw new Error('La configuración local no está disponible.');
   const activeEngine = engine;
   const completed = await accountSetupComplete();
   const saved = await settings.get();
   if (quitting || engine !== activeEngine || remoteConnection)
-    throw new Error(engineFailure || 'Local setup stopped before it could be checked.');
+    throw new Error(engineFailure || 'La configuración local se detuvo antes de poder comprobarse.');
   const preferencesComplete = saved.onboardingPreferenceStep === 'complete' || saved.launchAtLogin;
   if (required && (!completed || !preferencesComplete))
-    throw new Error('Finish onboarding before continuing.');
+    throw new Error('Termina la configuración inicial antes de continuar.');
   if (completed && saved.launchAtLogin && saved.onboardingPreferenceStep !== 'complete')
     await settings.save({ onboardingPreferenceStep: 'complete' });
   if (quitting || engine !== activeEngine || remoteConnection)
-    throw new Error(engineFailure || 'Local setup stopped before it could be checked.');
+    throw new Error(engineFailure || 'La configuración local se detuvo antes de poder comprobarse.');
   onboardingCompleted = completed && preferencesComplete;
   nativePreferencesPending = completed && !preferencesComplete;
   if (nativePreferencesPending) {
@@ -2444,16 +2444,16 @@ async function reconcileLocalSetup(required = false) {
 
 async function finishEnginePreparation() {
   await appPreferences.sync();
-  if (quitting || !engine) throw new Error(engineFailure || 'Nod is closing.');
+  if (quitting || !engine) throw new Error(engineFailure || 'Nora se está cerrando.');
   await reconcileLocalSetup();
-  if (quitting || !engine) throw new Error(engineFailure || 'Nod is closing.');
+  if (quitting || !engine) throw new Error(engineFailure || 'Nora se está cerrando.');
   engineReady = true;
   sendComputerState();
   if (computerState?.error?.code === 'NOD_WSL_REQUIRED') void installWslOnce();
   update({
     phase: 'ready',
     stage: 'ready',
-    message: 'Nod is running on your computer.',
+    message: 'Nora está ejecutándose en tu computadora.',
     progress: undefined,
     secondsLeft: undefined,
     engineReady: true,
@@ -2595,9 +2595,9 @@ async function openUpdateDownload() {
       await updateEvent('download-page-failed', { message: detail });
       const { response } = await dialog.showMessageBox({
         type: 'info',
-        message: 'Nod could not open the download page.',
+        message: 'Nora no pudo abrir la página de descarga.',
         detail: `${detail}\n\nhttps://nod.n8n.io/docs/get-started/install-desktop/`,
-        buttons: ['Try again', quitting ? 'Quit Nod' : 'Not now'],
+        buttons: ['Intentar de nuevo', quitting ? 'Salir de Nora' : 'Ahora no'],
         defaultId: 1,
         cancelId: 1,
         noLink: true,
@@ -2640,26 +2640,26 @@ function waitForMacInstaller() {
 
 function updateMenuLabel() {
   return macInstallerBusy
-    ? 'Waiting for update installer…'
+    ? 'Esperando el instalador de la actualización…'
     : updatePhase === 'downloading' && updateProgress !== undefined
-      ? `Downloading update… ${updateProgress}%`
+      ? `Descargando actualización… ${updateProgress}%`
       : {
-          checking: 'Checking for updates…',
-          preparing: 'Preparing update…',
-          downloading: 'Downloading update…',
-        }[updatePhase] || (updateFailure ? 'Update Failed. Try Again…' : 'Check for Updates…');
+          checking: 'Buscando actualizaciones…',
+          preparing: 'Preparando actualización…',
+          downloading: 'Descargando actualización…',
+        }[updatePhase] || (updateFailure ? 'La actualización falló. Intentar de nuevo…' : 'Buscar actualizaciones…');
 }
 
 function restartMenuLabel() {
-  return updates?.ready ? `Restart to update to ${updates.ready.version}…` : 'Restart to update…';
+  return updates?.ready ? `Reiniciar para actualizar a la ${updates.ready.version}…` : 'Reiniciar para actualizar…';
 }
 
 function trayStatus() {
-  if (remoteConnection) return 'Connected to your server';
-  if (status.phase === 'error') return 'Nod needs attention';
-  if (status.phase === 'updating') return 'Nod is updating';
-  if (status.phase !== 'ready' || !engineReady) return 'Nod is starting';
-  return engineWorking ? 'Nod is working' : 'Nod is on';
+  if (remoteConnection) return 'Conectado a tu servidor';
+  if (status.phase === 'error') return 'Nora necesita atención';
+  if (status.phase === 'updating') return 'Nora se está actualizando';
+  if (status.phase !== 'ready' || !engineReady) return 'Nora se está iniciando';
+  return engineWorking ? 'Nora está trabajando' : 'Nora está encendida';
 }
 
 function refreshTray() {
@@ -2669,15 +2669,15 @@ function refreshTray() {
     ...(waiting?.next
       ? [
           {
-            label: `Next: ${waiting.next.title.slice(0, 40)} ${runTime(waiting.next.at)}`,
+            label: `Siguiente: ${waiting.next.title.slice(0, 40)} ${runTime(waiting.next.at)}`,
             enabled: false,
           },
         ]
       : []),
     { type: 'separator' },
-    { label: 'Open Nod', click: showEngine },
-    { label: 'Settings…', click: () => showSettings() },
-    { label: 'Report bug…', click: showFeedback },
+    { label: 'Abrir Nora', click: showEngine },
+    { label: 'Ajustes…', click: () => showSettings() },
+    { label: 'Reportar un error…', click: showFeedback },
     {
       label: updateMenuLabel(),
       enabled: Boolean(updates) && !checkingUpdates && !macInstallerBusy,
@@ -2690,10 +2690,10 @@ function refreshTray() {
       click: () => void checkForUpdates(true, true),
     },
     ...(process.platform === 'win32'
-      ? [{ label: 'Replay onboarding…', click: replayOnboarding }]
+      ? [{ label: 'Repetir la configuración inicial…', click: replayOnboarding }]
       : []),
     { type: 'separator' },
-    { label: 'Turn Off Nod', click: () => void turnOff() },
+    { label: 'Apagar Nora', click: () => void turnOff() },
   ];
   const key = JSON.stringify(items.map(({ label, enabled, visible }) => [label, enabled, visible]));
   if (key === trayKey) return;
@@ -2778,7 +2778,7 @@ async function checkForUpdates(manual = true, restartReady = false, confirmed = 
         if (quitting) return;
         if (!candidate) {
           if (updateRequestedManually)
-            await dialog.showMessageBox({ message: 'Nod is up to date.', buttons: ['OK'] });
+            await dialog.showMessageBox({ message: 'Nora está actualizada.', buttons: ['OK'] });
           return;
         }
         if (candidate.command) {
@@ -2791,8 +2791,8 @@ async function checkForUpdates(manual = true, restartReady = false, confirmed = 
         }
         if (!updateRestartConfirmed) {
           const { response } = await dialog.showMessageBox({
-            message: `Nod ${candidate.version} is ready.`,
-            buttons: ['Restart', 'Later'],
+            message: `Nora ${candidate.version} está lista.`,
+            buttons: ['Reiniciar', 'Más tarde'],
             defaultId: 1,
             cancelId: 1,
             noLink: true,
@@ -2825,9 +2825,9 @@ async function checkForUpdates(manual = true, restartReady = false, confirmed = 
         if (!updateRequestedManually && !restarting) throw error;
         const { response } = await dialog.showMessageBox({
           type: 'info',
-          message: restarting ? 'Couldn’t restart Nod' : 'Couldn’t update Nod',
-          detail: `${message}\n\nYou can keep using Nod.`,
-          buttons: [restarting ? 'Retry restart' : 'Try again', 'Download Nod', 'Not now'],
+          message: restarting ? 'No se pudo reiniciar Nora' : 'No se pudo actualizar Nora',
+          detail: `${message}\n\nPuedes seguir usando Nora.`,
+          buttons: [restarting ? 'Reintentar reinicio' : 'Intentar de nuevo', 'Descargar Nora', 'Ahora no'],
           defaultId: 2,
           cancelId: 2,
           noLink: true,
@@ -2847,9 +2847,9 @@ async function checkForUpdates(manual = true, restartReady = false, confirmed = 
 async function announcePackageUpdate(candidate) {
   if (updateRequestedManually) {
     const { response } = await dialog.showMessageBox({
-      message: `Nod ${candidate.version} is available.`,
-      detail: `Update Nod from a terminal:\n\n${candidate.command}`,
-      buttons: ['Copy command', 'OK'],
+      message: `Nora ${candidate.version} está disponible.`,
+      detail: `Actualiza Nora desde una terminal:\n\n${candidate.command}`,
+      buttons: ['Copiar comando', 'OK'],
       defaultId: 1,
       cancelId: 1,
       noLink: true,
@@ -2871,11 +2871,11 @@ async function notifyUpdate(candidate) {
   if (quietTime || !notifications || quitting || focusedEngineWindow()) return 'quiet';
   const notification = new Notification({
     silent: !preferences.notificationSound,
-    title: `Nod ${candidate.version} is ${candidate.command ? 'available' : 'ready'}`,
+    title: `Nora ${candidate.version} está ${candidate.command ? 'disponible' : 'lista'}`,
     icon: notificationIcon,
     body: candidate.command
-      ? `Run ${candidate.command} in a terminal.`
-      : 'Restart Nod to use the new version.',
+      ? `Ejecuta ${candidate.command} en una terminal.`
+      : 'Reinicia Nora para usar la nueva versión.',
   });
   displayedNotifications.add(notification);
   notification.on('show', () => {
@@ -2920,7 +2920,7 @@ async function restartForUpdate() {
   if (quitting) return;
   void updateEvent('restart-requested', { version: updates?.ready?.version });
   if (!(await confirmRestart())) return updateEvent('restart-deferred');
-  update({ phase: 'updating', message: 'Updating…' });
+  update({ phase: 'updating', message: 'Actualizando…' });
   const window = [engineWindow, setupWindow].find((item) => item && !item.isDestroyed());
   if (engineWindow && !engineWindow.isDestroyed()) engineWindow.show();
   else await showSettings('general', true);
@@ -3000,11 +3000,11 @@ async function confirmRestart() {
   const work = Array.isArray(running) ? workNames(running) : [];
   const { response } = await dialog.showMessageBox({
     type: 'warning',
-    message: work.length ? 'Nod is still working.' : 'Nod could not check its current work.',
+    message: work.length ? 'Nora sigue trabajando.' : 'Nora no pudo comprobar su trabajo actual.',
     detail: work.length
-      ? `Restarting now stops ${new Intl.ListFormat('en').format(work)}. You can ask Nod to continue afterwards.`
-      : 'Restarting now may stop a task in progress.',
-    buttons: ['Restart now', 'Later'],
+      ? `Reiniciar ahora detiene ${new Intl.ListFormat('es').format(work)}. Puedes pedirle a Nora que continúe después.`
+      : 'Reiniciar ahora puede detener una tarea en curso.',
+    buttons: ['Reiniciar ahora', 'Más tarde'],
     defaultId: 1,
     cancelId: 1,
     noLink: true,
@@ -3076,7 +3076,7 @@ async function quitApp() {
   else await quit(() => app.exit());
 }
 
-async function quit(complete, failure = 'Nod could not finish shutting down.', update = false) {
+async function quit(complete, failure = 'Nora no pudo terminar de apagarse.', update = false) {
   quitting = true;
   startupFeedback.close();
   stayAwake(false);
@@ -3102,10 +3102,10 @@ async function removeAllData() {
   if (remoteConnection) return replayOnboarding();
   const { response } = await dialog.showMessageBox({
     type: 'warning',
-    message: 'Remove all data and start over?',
+    message: '¿Eliminar todos los datos y empezar de nuevo?',
     detail:
-      'This permanently deletes your conversations, unsent drafts, files, memory, saved logins, cards, model and app connections, and settings from this computer. You cannot undo this.\n\nNod stays installed and restarts automatically. You will need to complete setup again.',
-    buttons: ['Remove all data', 'Cancel'],
+      'Esto elimina permanentemente tus conversaciones, borradores sin enviar, archivos, memoria, inicios de sesión guardados, tarjetas, conexiones de modelos y apps, y ajustes de esta computadora. No se puede deshacer.\n\nNora seguirá instalada y se reiniciará automáticamente. Tendrás que completar la configuración de nuevo.',
+    buttons: ['Eliminar todos los datos', 'Cancelar'],
     defaultId: 1,
     cancelId: 1,
     noLink: true,
@@ -3122,7 +3122,7 @@ async function removeAllData() {
     await removeProfile({ dataRoot: profileRoot, resourcesPath: engineRoot });
     app.relaunch();
     app.exit();
-  }, 'Nod could not remove all its data.');
+  }, 'Nora no pudo eliminar todos sus datos.');
 }
 
 async function finishQuit(complete, failure, update = false) {
@@ -3139,11 +3139,11 @@ async function finishQuit(complete, failure, update = false) {
       await writeDiagnostic(detail).catch(() => {});
       const { response } = await dialog.showMessageBox({
         type: 'warning',
-        message: installing ? 'Nod could not install the update.' : failure,
-        detail: `${detail}\n\n${installing ? 'Nod has stopped. Try the installation again or download Nod.' : 'Try again to finish quitting.'}`,
+        message: installing ? 'Nora no pudo instalar la actualización.' : failure,
+        detail: `${detail}\n\n${installing ? 'Nora se detuvo. Intenta la instalación de nuevo o descarga Nora.' : 'Inténtalo de nuevo para terminar de salir.'}`,
         buttons: installing
-          ? ['Retry installation', 'Download Nod', 'Quit without updating']
-          : ['Try again', 'Quit anyway'],
+          ? ['Reintentar instalación', 'Descargar Nora', 'Salir sin actualizar']
+          : ['Intentar de nuevo', 'Salir de todos modos'],
         defaultId: installing ? 2 : 0,
         cancelId: installing ? 2 : 0,
         noLink: true,
@@ -3163,7 +3163,7 @@ async function finishQuit(complete, failure, update = false) {
 
 async function validateStart() {
   await settings.get();
-  if (quitting) throw new Error('Nod is closing.');
+  if (quitting) throw new Error('Nora se está cerrando.');
 }
 
 async function startEngine({ database, signal }) {
@@ -3174,19 +3174,19 @@ async function startEngine({ database, signal }) {
   if (engine && enginePreferencesReady) return finishEnginePreparation();
   if (engine) {
     if (!(await confirmRestart()))
-      throw Object.assign(new Error('Restart Nod when it finishes its current work.'), {
+      throw Object.assign(new Error('Reinicia Nora cuando termine su trabajo actual.'), {
         code: 'NOD_RESTART_DEFERRED',
       });
     await stopEngine();
   }
-  if (quitting) throw new Error('Nod is closing.');
+  if (quitting) throw new Error('Nora se está cerrando.');
   const startup = setupWindow;
   if (startup && pendingRenderers.has(startup)) await setupWindowLoaded;
-  if (quitting || signal.aborted) throw new Error('Nod is closing.');
+  if (quitting || signal.aborted) throw new Error('Nora se está cerrando.');
   if (startup?.isDestroyed() || status.windowError)
-    throw new Error('Nod could not open setup. Reopen the window, then try again.');
+    throw new Error('Nora no pudo abrir la configuración. Vuelve a abrir la ventana e inténtalo de nuevo.');
   const port = await availablePort(resumePort).catch(() => availablePort());
-  if (quitting || signal.aborted) throw new Error('Nod is closing.');
+  if (quitting || signal.aborted) throw new Error('Nora se está cerrando.');
   engineBound = false;
   authToken = randomBytes(32).toString('base64url');
   knownSecrets.add(authToken);
@@ -3194,11 +3194,11 @@ async function startEngine({ database, signal }) {
   update({
     phase: 'starting',
     stage: 'storage',
-    message: 'Unlocking your saved API keys…',
+    message: 'Desbloqueando tus claves de API guardadas…',
     unlockingKeys: true,
   });
   await new Promise((accept) => setTimeout(accept, 50));
-  if (quitting || signal.aborted) throw new Error('Nod is closing.');
+  if (quitting || signal.aborted) throw new Error('Nora se está cerrando.');
   const providerEnvironment = await settings.environment();
   const owner = await profileOwner();
   if (providerEnvironment.NOD_VAULT_KEY) knownSecrets.add(providerEnvironment.NOD_VAULT_KEY);
@@ -3240,10 +3240,10 @@ async function startEngine({ database, signal }) {
     ...(tracesToken ? { NOD_TRACES_TOKEN: tracesToken } : {}),
     PI_CODING_AGENT_DIR: join(profileRoot, 'pi'),
   };
-  if (quitting || signal.aborted) throw new Error('Nod is closing.');
+  if (quitting || signal.aborted) throw new Error('Nora se está cerrando.');
   update({
     phase: 'starting',
-    message: 'Starting Nod.',
+    message: 'Iniciando Nora.',
     needsRuntimeArchive: false,
     unlockingKeys: false,
   });
@@ -3309,7 +3309,7 @@ async function startEngine({ database, signal }) {
       failure =
         (status.phase === 'error' && status.error) ||
         failure ||
-        `Nod’s background service stopped${enginePreferencesReady ? '' : ' before it was ready'}${Number.isInteger(code) ? ` (code ${code})` : ''}. Try again to restart it.`;
+        `El servicio en segundo plano de Nora se detuvo${enginePreferencesReady ? '' : ' antes de estar listo'}${Number.isInteger(code) ? ` (código ${code})` : ''}. Inténtalo de nuevo para reiniciarlo.`;
     stopNotifications?.({ clear: closingEngine || quitting });
     stopNotifications = undefined;
     if (!closingEngine)
@@ -3354,7 +3354,7 @@ async function startEngine({ database, signal }) {
   while (Date.now() < deadline && engine === child && !signal.aborted) {
     if (!slow && Date.now() - started > 20_000) {
       slow = true;
-      update({ message: 'Starting Nod. This can take a few minutes.' });
+      update({ message: 'Iniciando Nora. Esto puede tardar unos minutos.' });
     }
     try {
       const response = await engineRequest('/api/health');
@@ -3387,7 +3387,7 @@ async function startEngine({ database, signal }) {
   if (!ready || engine !== child || signal.aborted) {
     await stopEngine();
     throw new Error(
-      failure || 'Nod’s background service did not respond. Try again to restart it.',
+      failure || 'El servicio en segundo plano de Nora no respondió. Inténtalo de nuevo para reiniciarlo.',
     );
   }
   enginePreferencesReady = true;
@@ -3399,7 +3399,7 @@ function restartEngine(shown) {
   engineRestarts = engineRestarts.filter((at) => now - at < 10 * 60_000);
   if (engineRestarts.length >= 3) return false;
   engineRestarts.push(now);
-  update({ phase: 'starting', message: 'Nod stopped unexpectedly. Restarting…' });
+  update({ phase: 'starting', message: 'Nora se detuvo inesperadamente. Reiniciando…' });
   if (shown) showSettings('general', true);
   const timer = setTimeout(
     () => {
@@ -3428,7 +3428,7 @@ async function prepare(options = {}) {
       update({
         phase: 'starting',
         unlockingKeys: true,
-        message: 'Unlocking your saved server token…',
+        message: 'Desbloqueando el token guardado de tu servidor…',
       });
     const connection = await settings.connection();
     if (quitting) return status;
@@ -3497,10 +3497,10 @@ function replayOnboarding() {
 
 async function chooseComputerDirectory(parent = setupWindow) {
   if (process.platform !== 'win32' || lifecycle.busy || quitting || !status.runtime.needsStorage)
-    throw new Error('This setup action is unavailable.');
+    throw new Error('Esta acción de configuración no está disponible.');
   const chosen = await dialog.showOpenDialog(parent, {
-    title: 'Choose a folder for Nod’s private computer',
-    buttonLabel: 'Use this folder',
+    title: 'Elige una carpeta para la computadora privada de Nora',
+    buttonLabel: 'Usar esta carpeta',
     properties: ['openDirectory', 'createDirectory'],
   });
   if (chosen.canceled || !chosen.filePaths[0] || quitting) return status;
@@ -3511,21 +3511,21 @@ async function chooseComputerDirectory(parent = setupWindow) {
       index ? directory.toLowerCase().startsWith(path) : directory.toLowerCase() === path,
     )
   )
-    throw new Error('Choose a folder outside Nod’s own data.');
+    throw new Error('Elige una carpeta fuera de los datos de Nora.');
   await settings.save({ computerDirectory: directory });
   return prepare({ retry: true });
 }
 
 async function importRuntime(parent = setupWindow) {
-  if (lifecycle.busy || quitting) throw new Error('Wait for Nod to finish its current setup step.');
+  if (lifecycle.busy || quitting) throw new Error('Espera a que Nora termine su paso actual de configuración.');
   const chosen = await dialog.showOpenDialog(parent, {
-    title: 'Choose the Nod Runtime pack',
-    buttonLabel: 'Install runtime',
+    title: 'Elige el paquete Nod Runtime',
+    buttonLabel: 'Instalar runtime',
     properties: ['openFile'],
-    filters: [{ name: 'Nod Runtime pack', extensions: ['gz', 'tgz'] }],
+    filters: [{ name: 'Paquete Nod Runtime', extensions: ['gz', 'tgz'] }],
   });
   if (chosen.canceled || !chosen.filePaths[0] || quitting) return status;
-  if (lifecycle.busy) throw new Error('Wait for Nod to finish its current setup step.');
+  if (lifecycle.busy) throw new Error('Espera a que Nora termine su paso actual de configuración.');
   try {
     await lifecycle.install(async ({ signal, onStatus }) => {
       const { installRuntimeArchive } = await import(
@@ -3605,9 +3605,9 @@ else {
         !app.isInApplicationsFolder()
       ) {
         const { response } = await dialog.showMessageBox({
-          message: 'Move Nod to your Applications folder?',
-          detail: 'Nod can update itself only from Applications.',
-          buttons: ['Move to Applications', 'Not Now'],
+          message: '¿Mover Nora a tu carpeta Aplicaciones?',
+          detail: 'Nora solo puede actualizarse desde Aplicaciones.',
+          buttons: ['Mover a Aplicaciones', 'Ahora no'],
           defaultId: 0,
           cancelId: 1,
           noLink: true,
@@ -3772,28 +3772,28 @@ else {
       Menu.setApplicationMenu(
         Menu.buildFromTemplate([
           {
-            label: 'Nod',
+            label: 'Nora',
             submenu: [
               { role: 'about' },
-              { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: () => showSettings() },
-              { label: 'Report bug…', click: showFeedback },
+              { label: 'Ajustes…', accelerator: 'CmdOrCtrl+,', click: () => showSettings() },
+              { label: 'Reportar un error…', click: showFeedback },
               {
                 id: 'desktop-update',
-                label: 'Check for Updates…',
+                label: 'Buscar actualizaciones…',
                 enabled: Boolean(updates) && !macInstallerBusy,
                 click: () => void checkForUpdates(),
               },
               {
                 id: 'desktop-restart',
-                label: 'Restart to update…',
+                label: 'Reiniciar para actualizar…',
                 visible: false,
                 enabled: Boolean(updates?.ready) && !macInstallerBusy,
                 click: () => void checkForUpdates(true, true),
               },
-              { label: 'Replay onboarding…', click: replayOnboarding },
+              { label: 'Repetir la configuración inicial…', click: replayOnboarding },
               {
                 id: 'remove-local-data',
-                label: 'Remove all data…',
+                label: 'Eliminar todos los datos…',
                 click: () => void removeAllData(),
               },
               { type: 'separator' },
@@ -3801,13 +3801,13 @@ else {
               { role: 'hideOthers' },
               { role: 'unhide' },
               { type: 'separator' },
-              { label: 'Turn Off Nod', click: () => void turnOff() },
-              { label: 'Close Nod', accelerator: 'CmdOrCtrl+Q', click: closeApp },
+              { label: 'Apagar Nora', click: () => void turnOff() },
+              { label: 'Cerrar Nora', accelerator: 'CmdOrCtrl+Q', click: closeApp },
             ],
           },
           { role: 'editMenu' },
           {
-            label: 'View',
+            label: 'Ver',
             submenu: [
               { role: 'reload' },
               ...(!app.isPackaged ? [{ role: 'forceReload' }, { role: 'toggleDevTools' }] : []),
@@ -3836,25 +3836,25 @@ else {
           : isEngine(event)
             ? [...engineWindows].find((candidate) => candidate.webContents === event.sender)
             : undefined;
-        if (!window) throw new Error('This action is unavailable.');
+        if (!window) throw new Error('Esta acción no está disponible.');
         const present = pendingRenderers.get(window);
         pendingRenderers.delete(window);
         present?.();
       });
       ipcMain.handle('nod:status', (event) => {
-        if (!isSetup(event) && !isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isSetup(event) && !isEngine(event)) throw new Error('Esta acción no está disponible.');
         return status;
       });
       ipcMain.handle('nod:updates:status', (event) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         return publicUpdateStatus();
       });
       ipcMain.handle('nod:updates:download', (event) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         return openUpdateDownload();
       });
       ipcMain.handle('nod:updates:dismiss', (event, version) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         if (typeof version === 'number' && updateFailure?.id === version) {
           updateFailure = { ...updateFailure, dismissed: true };
           publishUpdateStatus();
@@ -3865,34 +3865,34 @@ else {
         publishUpdateStatus();
       });
       ipcMain.handle('nod:updates:retry', async (event, id) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         if (!updateFailure || updateFailure.id !== id || checkingUpdates || quitting)
-          throw new Error('The update failure has changed. Check the update notice.');
+          throw new Error('El fallo de actualización cambió. Revisa el aviso de actualización.');
         const restart = updateFailure.phase === 'restart';
         await checkForUpdates(true, restart, restart);
       });
       ipcMain.handle('nod:updates:restart', async (event) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         if ((!updates?.ready && !checkingUpdates) || quitting)
-          throw new Error('No desktop update is ready.');
+          throw new Error('No hay ninguna actualización de escritorio lista.');
         await checkForUpdates(true, true, true);
       });
       ipcMain.handle('nod:settings:get', (event) => {
-        if (!isSetup(event) && !isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isSetup(event) && !isEngine(event)) throw new Error('Esta acción no está disponible.');
         return readDesktopSettings();
       });
       ipcMain.handle('nod:zoom:get', async (event) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         await zoomStates.get(event.sender)?.loaded;
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         return event.sender.getZoomFactor();
       });
       ipcMain.handle('nod:zoom:set', async (event, factor) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         if (!Number.isFinite(factor) || factor < 0.5 || factor > 3)
-          throw new Error('Choose a zoom level between 50% and 300%.');
+          throw new Error('Elige un nivel de zoom entre 50% y 300%.');
         await zoomStates.get(event.sender)?.loaded;
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         event.sender.setZoomFactor(factor);
         await persistZoomFactor(event.sender);
         return event.sender.getZoomFactor();
@@ -3919,13 +3919,13 @@ else {
       });
       ipcMain.handle('nod:onboarding:continue', (event) => {
         allowSetup(event);
-        if (!onboardingSetupOpen) throw new Error('This setup action is unavailable.');
+        if (!onboardingSetupOpen) throw new Error('Esta acción de configuración no está disponible.');
         setupWindow.destroy();
         replayingProductOnboarding = onboardingCompleted;
         showEngine();
       });
       ipcMain.handle('nod:feedback:context', (event) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         return feedbackContext();
       });
       ipcMain.handle('nod:startup-feedback:open', (event) => {
@@ -3943,7 +3943,7 @@ else {
           !startupFeedbackOpen ||
           !['context', 'review', 'send', 'status', 'repair', 'recover'].includes(action)
         )
-          throw new Error('This report action is unavailable.');
+          throw new Error('Esta acción de reporte no está disponible.');
         return (async () => {
           if (action === 'review') {
             await startupFeedback.request('snapshot', {
@@ -3955,7 +3955,7 @@ else {
         })();
       });
       ipcMain.handle('nod:feedback:capture', (event) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         return captureFeedbackScreenshot(event).catch(() => null);
       });
       ipcMain.handle('nod:analytics:opening', async (event, consented, distinctId) => {
@@ -3964,7 +3964,7 @@ else {
           event.sender !== engineWindow?.webContents ||
           typeof consented !== 'boolean'
         )
-          throw new Error('This action is unavailable.');
+          throw new Error('Esta acción no está disponible.');
         if (!consented) {
           deferAppOpening();
           return null;
@@ -3999,28 +3999,28 @@ else {
         return opening;
       });
       ipcMain.handle('nod:preferences:get', (event) => {
-        if (!isSetup(event) && !isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isSetup(event) && !isEngine(event)) throw new Error('Esta acción no está disponible.');
         return publicPreferences();
       });
       ipcMain.handle('nod:startup-log:show', async (event) => {
-        if (!isSetup(event)) throw new Error('This action is unavailable.');
+        if (!isSetup(event)) throw new Error('Esta acción no está disponible.');
         await writeDiagnostic(
           [status.error || status.runtime.message || status.message, status.details]
             .filter(Boolean)
             .join('\n'),
         );
-        if (!isSetup(event)) throw new Error('This action is unavailable.');
+        if (!isSetup(event)) throw new Error('Esta acción no está disponible.');
         shell.showItemInFolder(join(profileRoot, 'logs', 'startup.log'));
       });
       ipcMain.handle('nod:preferences:theme', async (event, theme) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
-        if (quitting) throw new Error('Nod is closing.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
+        if (quitting) throw new Error('Nora se está cerrando.');
         applyPreferences(await settings.save({ theme }));
         return publicPreferences();
       });
       ipcMain.handle('nod:settings:save', saveRendererSettings);
       ipcMain.handle('nod:preferences:save', async (event, value) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         if (
           !value ||
           typeof value !== 'object' ||
@@ -4041,11 +4041,11 @@ else {
         return publicPreferences();
       });
       ipcMain.handle('nod:setup:get', async (event) => {
-        if (!isEngine(event) || remoteConnection) throw new Error('Local setup is unavailable.');
+        if (!isEngine(event) || remoteConnection) throw new Error('La configuración local no está disponible.');
         return { preferenceStep: (await settings.get()).onboardingPreferenceStep };
       });
       ipcMain.handle('nod:setup:preferences', async (event) => {
-        if (!isEngine(event) || remoteConnection) throw new Error('Local setup is unavailable.');
+        if (!isEngine(event) || remoteConnection) throw new Error('La configuración local no está disponible.');
         if ((await settings.get()).onboardingPreferenceStep === 'complete')
           return { preferenceStep: 'complete' };
         const saved = await saveRendererSettings(event, {
@@ -4055,13 +4055,13 @@ else {
         return { preferenceStep: 'complete', launchAtLogin: saved.launchAtLogin };
       });
       ipcMain.handle('nod:setup:reconcile', async (event) => {
-        if (!isEngine(event) || remoteConnection) throw new Error('Local setup is unavailable.');
+        if (!isEngine(event) || remoteConnection) throw new Error('La configuración local no está disponible.');
         await reconcileLocalSetup(true);
         for (const window of engineWindows) deliverAppLink(window);
       });
       ipcMain.handle('nod:prepare', async (event, options) => {
-        if (!isSetup(event) && !isEngine(event)) throw new Error('This action is unavailable.');
-        if (isEngine(event) && remoteConnection) throw new Error('Local setup is unavailable.');
+        if (!isSetup(event) && !isEngine(event)) throw new Error('Esta acción no está disponible.');
+        if (isEngine(event) && remoteConnection) throw new Error('La configuración local no está disponible.');
         if (options?.retry === true && !enginePreferencesReady) welcomeTransferError = undefined;
         if (options?.retry === true) pendingFeedback = false;
         await transferWelcome();
@@ -4090,14 +4090,14 @@ else {
       ipcMain.handle('nod:runtime:install-wsl', async (event) => {
         allowLocalRuntime(event);
         if (process.platform !== 'win32' || lifecycle.busy || quitting || !status.runtime.needsWsl)
-          throw new Error('This setup action is unavailable.');
+          throw new Error('Esta acción de configuración no está disponible.');
         const parent = BrowserWindow.fromWebContents(event.sender) ?? setupWindow;
         const { response } = await dialog.showMessageBox(parent, {
           type: 'question',
-          message: 'Install Windows Subsystem for Linux?',
+          message: '¿Instalar el Subsistema de Windows para Linux?',
           detail:
-            'Windows will ask for administrator approval. Restart your PC after installation, then open Nod again.',
-          buttons: ['Install WSL', 'Cancel'],
+            'Windows pedirá aprobación de administrador. Reinicia tu PC después de la instalación y luego vuelve a abrir Nora.',
+          buttons: ['Instalar WSL', 'Cancelar'],
           defaultId: 0,
           cancelId: 1,
           noLink: true,
@@ -4107,7 +4107,7 @@ else {
           pathToFileURL(join(engineRoot, 'desktop/runtime/windows.mjs')).href
         );
         await lifecycle.install(installWsl, { warmup: false });
-        const restart = 'Restart your PC, then open Nod again.';
+        const restart = 'Reinicia tu PC y luego vuelve a abrir Nora.';
         if (engineReady)
           update({
             runtime: { ...status.runtime, phase: 'error', message: restart, needsWsl: false },
@@ -4120,29 +4120,29 @@ else {
         return chooseComputerDirectory(BrowserWindow.fromWebContents(event.sender) ?? setupWindow);
       });
       ipcMain.handle('nod:chat-read:get', (event, ownerId, threadId) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         if (remoteConnection && ownerId !== remoteConnection.owner)
           throw new Error('This chat does not belong to your server.');
         return chatReadCursors.get(remoteConnection?.cursorOwner || ownerId, threadId);
       });
       ipcMain.handle('nod:chat-read:set', async (event, ownerId, threadId, cursor) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
-        if (quitting) throw new Error('Nod is closing.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
+        if (quitting) throw new Error('Nora se está cerrando.');
         if (remoteConnection && ownerId !== remoteConnection.owner)
           throw new Error('This chat does not belong to your server.');
         await chatReadCursors.set(remoteConnection?.cursorOwner || ownerId, threadId, cursor);
         void unreadBadge?.refresh().catch(() => {});
       });
       ipcMain.handle('nod:external', (event, url) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         return openExternal(url);
       });
       ipcMain.handle('nod:data:remove', (event) => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         return removeAllData();
       });
       ipcMain.handle('nod:settings:open', (event, section = 'general') => {
-        if (!isEngine(event)) throw new Error('This action is unavailable.');
+        if (!isEngine(event)) throw new Error('Esta acción no está disponible.');
         if (!['general', 'models', 'preferences'].includes(section))
           throw new Error('Choose a settings section.');
         showSettings(section);

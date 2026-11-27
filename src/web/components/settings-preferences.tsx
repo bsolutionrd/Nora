@@ -12,6 +12,7 @@ import { TimePicker } from './time-picker';
 import { useSettingsDraft } from './settings-drafts';
 import { usePageData } from '../hooks/use-page-data';
 import { errorMessage } from '../lib/api';
+import { setLanguage, useLanguage, useT, type UiLanguage } from '../lib/i18n';
 import {
   desktopRuntimeAvailable,
   desktopZoomAvailable,
@@ -34,19 +35,11 @@ import {
 } from '../lib/date-format';
 
 const quietKeys = ['quietHoursEnabled', 'quietStart', 'quietEnd', 'proactivePaused'] as const;
-const clocks: Array<{ value: HourCycle; label: string }> = [
-  { value: 'auto', label: 'Automatic' },
-  { value: 'h12', label: '12-hour' },
-  { value: 'h23', label: '24-hour' },
+const clocks: Array<{ value: HourCycle }> = [
+  { value: 'auto' },
+  { value: 'h12' },
+  { value: 'h23' },
 ];
-const regionLabels = {
-  choose: 'Choose region',
-  search: 'Search regions',
-  placeholder: 'Search country or region',
-  clear: 'Clear region search',
-  list: 'Regions',
-  empty: 'No regions found.',
-};
 const fontSizeSteps = [0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 
 function ThemePreview({ theme }: { theme: AccountTheme }) {
@@ -72,6 +65,7 @@ function ThemePreview({ theme }: { theme: AccountTheme }) {
 }
 
 function FontSizeControls() {
+  const t = useT();
   const id = useId();
   const [factor, setFactor] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -141,14 +135,14 @@ function FontSizeControls() {
   return (
     <>
       <div className="account-preference-row account-font-size">
-        <span id={id}>Font size</span>
+        <span id={id}>{t('settings.fontSize')}</span>
         <div className="account-font-size-actions" role="group" aria-labelledby={id}>
           <div className="settings-segmented account-font-size-stepper">
             <Button
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Decrease font size"
+              aria-label={t('settings.fontSizeDecrease')}
               disabled={busy || smaller === undefined}
               onClick={() => {
                 if (smaller !== undefined) void change(smaller);
@@ -161,7 +155,7 @@ function FontSizeControls() {
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Increase font size"
+              aria-label={t('settings.fontSizeIncrease')}
               disabled={busy || larger === undefined}
               onClick={() => {
                 if (larger !== undefined) void change(larger);
@@ -174,11 +168,11 @@ function FontSizeControls() {
             type="button"
             size="sm"
             variant="ghost"
-            aria-label="Reset font size to 100%"
+            aria-label={t('settings.fontSizeReset')}
             disabled={busy || factor === null || Math.abs(factor - 1) < 0.001}
             onClick={() => void change(1)}
           >
-            Reset
+            {t('settings.reset')}
           </Button>
         </div>
       </div>
@@ -196,6 +190,8 @@ export function GeneralPreferences({
   native: ReturnType<typeof useDesktopSettings>;
   desktop: boolean;
 }) {
+  const t = useT();
+  const language = useLanguage();
   const {
     data,
     loading,
@@ -209,6 +205,19 @@ export function GeneralPreferences({
   const id = useId();
   const detected = useBrowserRegion();
   const [example] = useState(() => new Date());
+  const regionLabels = {
+    choose: t('settings.region.choose'),
+    search: t('settings.region.search'),
+    placeholder: t('settings.region.placeholder'),
+    clear: t('settings.region.clear'),
+    list: t('settings.region.list'),
+    empty: t('settings.region.empty'),
+  };
+  const clockLabels: Record<HourCycle, string> = {
+    auto: t('settings.clock.automatic'),
+    h12: t('settings.clock.12h'),
+    h23: t('settings.clock.24h'),
+  };
   useEffect(() => {
     active.current = true;
     return () => {
@@ -241,7 +250,7 @@ export function GeneralPreferences({
   const regionOptions = [
     {
       value: 'auto',
-      label: `Automatic (${names.of(detected) ?? detected})`,
+      label: t('settings.region.automatic', { region: names.of(detected) ?? detected }),
       keywords: `location ${detected}`,
     },
     ...[...new Set([region, detected, ...regions])]
@@ -256,16 +265,16 @@ export function GeneralPreferences({
   return (
     <>
       <section className="account-region" aria-labelledby={`${id}-appearance`}>
-        <h3 id={`${id}-appearance`}>Appearance</h3>
-        <div className="account-theme-previews" role="group" aria-label="Theme">
+        <h3 id={`${id}-appearance`}>{t('settings.appearance')}</h3>
+        <div className="account-theme-previews" role="group" aria-label={t('settings.theme.group')}>
           {(['system', 'light', 'dark'] as AccountTheme[]).map((value) => {
             const Icon = value === 'system' ? Monitor : value === 'light' ? Sun : Moon;
-            const label = value[0].toUpperCase() + value.slice(1);
+            const label = t(`settings.theme.${value}`);
             return (
               <button
                 key={value}
                 type="button"
-                aria-label={`${label} theme`}
+                aria-label={t('settings.theme.aria', { theme: label })}
                 aria-pressed={theme === value}
                 disabled={themeBusy}
                 onClick={() => {
@@ -289,16 +298,34 @@ export function GeneralPreferences({
             );
           })}
         </div>
+        <div className="account-preference-row">
+          <span id={`${id}-language`}>{t('settings.language')}</span>
+          <div className="settings-segmented" role="group" aria-labelledby={`${id}-language`}>
+            {(['es', 'en'] as UiLanguage[]).map((value) => (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-pressed={language === value}
+                onClick={() => setLanguage(value)}
+              >
+                {t(`settings.language.${value}`)}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <p className="field-hint">{t('settings.language.hint')}</p>
         {desktop && desktopZoomAvailable() && <FontSizeControls />}
       </section>
       <section className="account-region" aria-labelledby={`${id}-date`}>
         <header className="settings-subheading">
-          <h3 id={`${id}-date`}>Date & time</h3>
+          <h3 id={`${id}-date`}>{t('settings.dateTime')}</h3>
           {format && (
             <time
               className="settings-date-example"
               dateTime={example.toISOString()}
-              aria-label="Date and time example"
+              aria-label={t('settings.dateTimeExample')}
             >
               <span>{formatCalendarDate(dayKey(example, format), format)}</span>
               <span>{formatTime(example, format)}</span>
@@ -308,7 +335,7 @@ export function GeneralPreferences({
         {data && format ? (
           <>
             <div className="account-preference-row">
-              <label id={`${id}-region`}>Region</label>
+              <label id={`${id}-region`}>{t('settings.region')}</label>
               <SearchPicker
                 value={region}
                 options={regionOptions}
@@ -321,9 +348,9 @@ export function GeneralPreferences({
                 }}
               />
             </div>
-            <p className="field-hint">Date and number formatting.</p>
+            <p className="field-hint">{t('settings.dateNumberFormatting')}</p>
             <div className="account-preference-row">
-              <span id={`${id}-clock`}>Clock</span>
+              <span id={`${id}-clock`}>{t('settings.clock')}</span>
               <div className="settings-segmented" role="group" aria-labelledby={`${id}-clock`}>
                 {clocks.map((option) => (
                   <Button
@@ -337,13 +364,13 @@ export function GeneralPreferences({
                       if (data.hourCycle !== option.value) void save({ hourCycle: option.value });
                     }}
                   >
-                    {option.label}
+                    {clockLabels[option.value]}
                   </Button>
                 ))}
               </div>
             </div>
             <div className="account-preference-row">
-              <span id={`${id}-zone`}>Time zone</span>
+              <span id={`${id}-zone`}>{t('settings.timeZone')}</span>
               <TimeZonePicker
                 value={format.timeZone}
                 zones={zones}
@@ -354,15 +381,15 @@ export function GeneralPreferences({
                 }}
               />
             </div>
-            <p className="field-hint">Used for schedules and quiet hours.</p>
+            <p className="field-hint">{t('settings.timeZoneHint')}</p>
           </>
         ) : loading ? (
           <Loading />
         ) : (
           <Notice>
-            {loadError || 'Date and time settings could not be loaded.'}
+            {loadError || t('settings.dateTimeLoadError')}
             <Button variant="ghost" size="sm" onClick={() => void refresh()}>
-              Try again
+              {t('common.tryAgain')}
             </Button>
           </Notice>
         )}
@@ -370,44 +397,41 @@ export function GeneralPreferences({
       {desktop && native.settings && (
         <section className="account-region">
           <div className="account-preference-row">
-            <span>Open at login</span>
+            <span>{t('settings.openAtLogin')}</span>
             <Switch
               checked={native.settings.launchAtLogin}
               disabled={native.busy}
-              aria-label="Open at login"
+              aria-label={t('settings.openAtLogin')}
               onCheckedChange={(launchAtLogin) =>
                 void native.save({ launchAtLogin }).catch(() => {})
               }
             />
           </div>
-          <p className="field-hint">Starts Nod in the background when you sign in.</p>
+          <p className="field-hint">{t('settings.openAtLoginHint')}</p>
           {desktopRuntimeAvailable() && (
             <>
               <div className="account-preference-row">
-                <span>Keep this computer awake when plugged in</span>
+                <span>{t('settings.keepAwake')}</span>
                 <Switch
                   checked={native.settings.keepAwake}
                   disabled={native.busy}
-                  aria-label="Keep this computer awake when plugged in"
+                  aria-label={t('settings.keepAwake')}
                   onCheckedChange={(keepAwake) => void native.save({ keepAwake }).catch(() => {})}
                 />
               </div>
-              <p className="field-hint">
-                Schedules and phone messages keep working. The screen still turns off, and closing
-                the lid still sleeps.
-              </p>
+              <p className="field-hint">{t('settings.keepAwakeHint')}</p>
             </>
           )}
         </section>
       )}
       <section className="account-region account-links" aria-labelledby={`${id}-community`}>
-        <h3 id={`${id}-community`}>Community</h3>
+        <h3 id={`${id}-community`}>{t('settings.community')}</h3>
         <p className="field-hint">
-          Talk with other Nod users on{' '}
+          {t('settings.communityHintStart')}{' '}
           <a href={communityLinks.discord} target="_blank" rel="noreferrer">
             Discord
           </a>{' '}
-          or share ideas in the{' '}
+          {t('settings.communityHintMiddle')}{' '}
           <a href={communityLinks.forum} target="_blank" rel="noreferrer">
             n8n Labs forum
           </a>
@@ -415,14 +439,14 @@ export function GeneralPreferences({
         </p>
       </section>
       <section className="account-region account-links" aria-labelledby={`${id}-legal`}>
-        <h3 id={`${id}-legal`}>Legal</h3>
+        <h3 id={`${id}-legal`}>{t('settings.legal')}</h3>
         <p className="field-hint">
           <a href={legalLinks.terms} target="_blank" rel="noreferrer">
-            Terms of Use
+            {t('settings.termsOfUse')}
           </a>
           {' · '}
           <a href={legalLinks.privacy} target="_blank" rel="noreferrer">
-            Privacy policy
+            {t('settings.privacyPolicy')}
           </a>
         </p>
       </section>
@@ -432,6 +456,7 @@ export function GeneralPreferences({
 }
 
 export function QuietHours() {
+  const t = useT();
   const {
     data,
     loading,
@@ -469,22 +494,22 @@ export function QuietHours() {
       ? []
       : [
           {
-            label: 'Automatic preparation',
-            before: data.proactivePaused ? 'Off' : 'On',
-            after: draft.proactivePaused ? 'Off' : 'On',
+            label: t('settings.automaticPreparation'),
+            before: data.proactivePaused ? t('settings.off') : t('settings.on'),
+            after: draft.proactivePaused ? t('settings.off') : t('settings.on'),
           },
           {
-            label: 'Quiet hours',
-            before: data.quietHoursEnabled ? 'On' : 'Off',
-            after: draft.quietHoursEnabled ? 'On' : 'Off',
+            label: t('settings.quietHours'),
+            before: data.quietHoursEnabled ? t('settings.on') : t('settings.off'),
+            after: draft.quietHoursEnabled ? t('settings.on') : t('settings.off'),
           },
           {
-            label: 'From',
+            label: t('settings.from'),
             before: formatClockTime(data.quietStart, format),
             after: formatClockTime(draft.quietStart, format),
           },
           {
-            label: 'Until',
+            label: t('settings.until'),
             before: formatClockTime(data.quietEnd, format),
             after: formatClockTime(draft.quietEnd, format),
           },
@@ -539,9 +564,9 @@ export function QuietHours() {
       <Loading />
     ) : (
       <Notice>
-        {loadError || 'Quiet hours could not be loaded.'}
+        {loadError || t('settings.quietHoursLoadError')}
         <Button variant="ghost" size="sm" onClick={() => void refresh()}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       </Notice>
     );
@@ -549,7 +574,7 @@ export function QuietHours() {
     <>
       <section className="account-region" aria-labelledby={`${id}-preparation`}>
         <div className="account-preference-row">
-          <span id={`${id}-preparation`}>Automatic preparation</span>
+          <span id={`${id}-preparation`}>{t('settings.automaticPreparation')}</span>
           <Switch
             checked={!draft.proactivePaused}
             aria-labelledby={`${id}-preparation`}
@@ -557,20 +582,16 @@ export function QuietHours() {
             onCheckedChange={(enabled) => setDraft({ ...draft, proactivePaused: !enabled })}
           />
         </div>
-        <p className="field-hint">
-          Prepare useful work from app changes. Spends from a $5 monthly allowance by default.
-          Change it in Usage. Turning this off also pauses automatic email checks.
-        </p>
+        <p className="field-hint">{t('settings.automaticPreparationHint')}</p>
         {!draft.proactivePaused && unpriced && (
           <Notice kind="info">
-            {unpriced} has no price, so automatic preparation can't stay within its allowance and
-            doesn't run. Choose a priced model in Models.
+            {t('settings.unpricedModelNotice', { model: unpriced })}
           </Notice>
         )}
       </section>
       <section className="account-region account-quiet-hours" aria-labelledby={`${id}-heading`}>
         <div className="account-preference-row">
-          <span id={`${id}-heading`}>Quiet hours</span>
+          <span id={`${id}-heading`}>{t('settings.quietHours')}</span>
           <Switch
             checked={draft.quietHoursEnabled}
             aria-labelledby={`${id}-heading`}
@@ -578,16 +599,14 @@ export function QuietHours() {
             onCheckedChange={(quietHoursEnabled) => setDraft({ ...draft, quietHoursEnabled })}
           />
         </div>
-        <p className="field-hint">
-          Pause routine preparation and notifications during these hours.
-        </p>
+        <p className="field-hint">{t('settings.quietHoursHint')}</p>
         <div
           className="account-quiet-times"
           data-cycle={usesTwelveHourClock(format) ? 'h12' : 'h23'}
         >
           <TimePicker
             id={`${id}-start`}
-            label="From"
+            label={t('settings.from')}
             format={format}
             value={draft.quietStart}
             savedValue={data.quietStart}
@@ -597,7 +616,7 @@ export function QuietHours() {
           />
           <TimePicker
             id={`${id}-end`}
-            label="Until"
+            label={t('settings.until')}
             format={format}
             value={draft.quietEnd}
             savedValue={data.quietEnd}

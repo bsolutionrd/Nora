@@ -3,8 +3,10 @@ import type { VaultActivity } from '../../shared/contracts';
 import { api, errorMessage } from '../lib/api';
 import { VaultActivityPages } from './vault-activity';
 import { Notice } from './ui';
+import { useT } from '../lib/i18n';
 
 export function VaultSiteAccess({ origin }: { origin: string }) {
+  const t = useT();
   const [activity, setActivity] = useState<VaultActivity | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -32,7 +34,7 @@ export function VaultSiteAccess({ origin }: { origin: string }) {
             <VaultActivityPages activity={activity} origin={origin} />
           </div>
         ) : (
-          <p className="statement-empty">Nod hasn’t used this yet.</p>
+          <p className="statement-empty">{t('vault.notUsedYet')}</p>
         )}
       </section>
     </>

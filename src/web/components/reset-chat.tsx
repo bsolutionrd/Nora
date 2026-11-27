@@ -11,8 +11,10 @@ import {
 } from './ui';
 import { Tooltip } from './tooltip';
 import { errorMessage } from '../lib/api';
+import { useT } from '../lib/i18n';
 
 export function ResetChat({ onReset }: { onReset(): Promise<unknown> }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -30,29 +32,28 @@ export function ResetChat({ onReset }: { onReset(): Promise<unknown> }) {
   }
   return (
     <Dialog open={open} onOpenChange={(value) => !busy && setOpen(value)}>
-      <Tooltip content="Reset chat">
+      <Tooltip content={t('chat.resetChat')}>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Reset chat" onClick={() => setError('')}>
+          <Button variant="ghost" size="icon" aria-label={t('chat.resetChat')} onClick={() => setError('')}>
             <RotateCcw size={16} />
           </Button>
         </DialogTrigger>
       </Tooltip>
       <DialogContent className="delete-plan-dialog">
-        <DialogTitle>Reset chat?</DialogTitle>
+        <DialogTitle>{t('resetChat.title')}</DialogTitle>
         <DialogDescription>
-          Starts an empty chat and forgets every memory note and learned skill.
+          {t('resetChat.description')}
           <span>
-            Running work stops. Past tasks, files, connected accounts, schedules and settings stay.
-            Dev mode only.
+            {t('resetChat.note')}
           </span>
         </DialogDescription>
         {error && <Notice kind="error">{error}</Notice>}
         <div className="delete-plan-actions">
           <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="destructive" disabled={busy} onClick={() => void reset()}>
-            {busy ? 'Resetting…' : 'Reset chat'}
+            {busy ? 'Resetting…' : t('chat.resetChat')}
           </Button>
         </div>
       </DialogContent>

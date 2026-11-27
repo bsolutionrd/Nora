@@ -10,8 +10,10 @@ import {
   subscribeDesktopUpdateStatus,
   type DesktopUpdateStatus,
 } from '../lib/desktop';
+import { useT } from '../lib/i18n';
 
 export function DesktopUpdateToast() {
+  const t = useT();
   const [status, setStatus] = useState<DesktopUpdateStatus>();
   const [restarting, setRestarting] = useState(false);
   const [failed, setFailed] = useState<{ key: string; message: string }>();
@@ -36,15 +38,15 @@ export function DesktopUpdateToast() {
   if (!status || (!failure && (!version || version === status.dismissedVersion))) return null;
   const title = failure
     ? {
-        checking: 'Nod could not check for updates',
-        preparing: 'Nod could not prepare the update',
-        downloading: 'Nod could not download the update',
-        restart: 'Nod could not restart to update',
+        checking: t('update.checkFailed'),
+        preparing: t('update.prepareFailed'),
+        downloading: t('update.downloadFailed'),
+        restart: t('update.restartFailed'),
       }[failure.phase]
-    : `Nod ${version} is ready`;
+    : t('update.readyVersion', { version });
 
   return (
-    <aside className="desktop-update-toast" role="status" aria-label="Nod update">
+    <aside className="desktop-update-toast" role="status" aria-label={t('update.title')}>
       <span className="desktop-update-toast-icon" aria-hidden="true">
         <ArrowUp size={14} />
       </span>
@@ -53,17 +55,17 @@ export function DesktopUpdateToast() {
         {failure ? (
           <>
             <p role="alert">{failure.message}</p>
-            <p>You can keep using Nod.</p>
+            <p>{t('update.keepUsing')}</p>
           </>
         ) : (
           <p>
-            Nod will update when you quit. You can also restart now.{' '}
+            {t('update.willUpdate')}{' '}
             <a
               href={`https://github.com/n8n-io/nod/releases/tag/nod-v${encodeURIComponent(version)}`}
               target="_blank"
               rel="noreferrer"
             >
-              Release notes
+              {t('update.releaseNotes')}
             </a>
           </p>
         )}
@@ -82,12 +84,12 @@ export function DesktopUpdateToast() {
             }}
           >
             {restarting
-              ? 'Please wait…'
+              ? t('update.pleaseWait')
               : failure
                 ? failure.phase === 'restart'
-                  ? 'Retry restart'
-                  : 'Try again'
-                : 'Restart to update'}
+                  ? t('update.retryRestart')
+                  : t('common.tryAgain')
+                : t('update.restart')}
           </Button>
           {failure && (
             <Button asChild variant="outline" size="sm">
@@ -102,7 +104,7 @@ export function DesktopUpdateToast() {
                   );
                 }}
               >
-                Download Nod
+                {t('update.downloadNora')}
               </a>
             </Button>
           )}
@@ -118,7 +120,7 @@ export function DesktopUpdateToast() {
               );
             }}
           >
-            {failure ? 'Dismiss' : 'Later'}
+            {failure ? t('update.dismiss') : t('update.later')}
           </Button>
         </div>
       </div>

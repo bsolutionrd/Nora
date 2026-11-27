@@ -18,21 +18,35 @@ import { money } from '../lib/money';
 import { pageDataCache } from '../lib/page-data-cache';
 import { schedulesPath } from '../lib/schedule-reconciliation';
 import { ModelPicker, type ModelTarget } from './models';
+import { useT } from '../lib/i18n';
 
 const workUsagePath = '/api/usage/work';
-const kindNames: Record<WorkKind, string> = {
-  chat: 'chat',
-  schedule: 'schedules',
-  background: 'Nod’s own work',
-};
+
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
+
+function splitOn(
+  t: TranslateFn,
+  key: string,
+  vars: Record<string, string | number>,
+  marker: string,
+): [string, string] {
+  const [before = '', after = ''] = t(key, { ...vars, [marker]: '\u0000' }).split('\u0000');
+  return [before, after];
+}
+
+function getKindName(t: TranslateFn, kind: WorkKind): string {
+  return kind === 'chat'
+    ? t('models.kind.chat')
+    : kind === 'schedule'
+      ? t('models.kind.schedules')
+      : t('models.kind.background');
+}
 
 function modelOf(data: ModelsResponse, choice: ModelSelection | null | undefined) {
   return data.connections
     .find((item) => item.id === choice?.connectionId)
     ?.models.find((item) => item.id === choice?.modelId);
 }
-
-const unavailableLabel = 'an unavailable model';
 
 function kept(data: ModelsResponse, choice: ModelSelection | null | undefined) {
   return choice && data.connections.some((item) => item.id === choice.connectionId) ? choice : null;
@@ -55,18 +69,19 @@ async function saved<T>(path: string, body: unknown, update: (value: T) => void)
 }
 
 function laneTarget(
+  t: TranslateFn,
   data: ModelsResponse,
   lane: ModelLane,
   usage: WorkUsage | undefined,
 ): ModelTarget {
   const value = data.routes?.[lane] ?? null;
   return {
-    title: lane === 'schedule' ? 'Model for schedules' : 'Model for work Nod starts on its own',
+    title: lane === 'schedule' ? t('models.target.schedules') : t('models.target.background'),
     value: value === 'light' ? value : kept(data, value),
     defaults: [
-      { value: null, label: 'The same model', model: data.selection },
+      { value: null, label: t('models.sameModel'), model: data.selection },
       ...(data.light
-        ? [{ value: 'light' as const, label: 'The light model', model: data.light }]
+        ? [{ value: 'light' as const, label: t('models.lightModel'), model: data.light }]
         : []),
     ],
     usage,
@@ -77,12 +92,15 @@ function laneTarget(
   };
 }
 
-function backupTarget(data: ModelsResponse, index: number): ModelTarget {
+function backupTarget(t: TranslateFn, data: ModelsResponse, index: number): ModelTarget {
   const list = data.backups ?? [];
   return {
-    title: index < list.length ? `Backup model ${index + 1}` : 'Add a backup model',
+    title:
+      index < list.length
+        ? t('models.backupModelN', { n: index + 1 })
+        : t('models.addBackup'),
     value: list[index] ?? null,
-    defaults: index < list.length ? [{ value: null, label: 'No backup', model: null }] : [],
+    defaults: index < list.length ? [{ value: null, label: t('models.noBackup'), model: null }] : [],
     save: (choice) => {
       const next = [...list];
       if (choice && choice !== 'light') next[index] = choice;
@@ -95,17 +113,18 @@ function backupTarget(data: ModelsResponse, index: number): ModelTarget {
 }
 
 function scheduleTarget(
+  t: TranslateFn,
   data: ModelsResponse,
   schedule: Schedule,
   usage: WorkUsage | undefined,
 ): ModelTarget {
   return {
-    title: `Model for ${schedule.title}`,
+    title: t('models.modelForTitle', { title: schedule.title }),
     value: kept(data, schedule.model),
     defaults: [
       {
         value: null,
-        label: 'Same as schedules',
+        label: t('models.sameAsSchedules'),
         model: routeModel(data, 'schedule')?.selection ?? null,
       },
     ],
@@ -124,17 +143,20 @@ function scheduleTarget(
 }
 
 function taskTarget(
+  t: TranslateFn,
   data: ModelsResponse,
   task: Task & { work: WorkKind },
   usage: WorkUsage | undefined,
 ): ModelTarget {
   return {
-    title: `Model for ${task.title}`,
+    title: t('models.modelForTitle', { title: task.title }),
     value: kept(data, task.model),
     defaults: [
       {
         value: null,
-        label: task.scheduleModel ? 'Same as its schedule' : `Same as ${kindNames[task.work]}`,
+        label: task.scheduleModel
+          ? t('models.sameAsSchedule')
+          : t('models.sameAsKind', { kind: getKindName(t, task.work) }),
         model: routeModel(data, task.work, { schedule: task.scheduleModel })?.selection ?? null,
       },
     ],
@@ -150,6 +172,7 @@ function taskTarget(
 }
 
 function estimate(
+  t: TranslateFn,
   data: ModelsResponse,
   parts: Array<{ usage: WorkUsage | undefined; model: ModelSelection | null | undefined }>,
 ) {
@@ -166,13 +189,14 @@ function estimate(
       continue;
     }
     const value = choice && repriceUsd(usage, choice.pricing, choice.audio);
-    if (value === null || value === undefined) unpriced.add(choice?.name ?? unavailableLabel);
+    if (value === null || value === undefined) unpriced.add(choice?.name ?? t('models.unavailableModel'));
     else projected += value;
   }
   return { recorded, projected, unpriced: [...unpriced] };
 }
 
 export function ModelSentences() {
+  const t = useT();
   const models = useModels();
   const usage = usePageData<WorkUsageResponse>(workUsagePath);
   const schedules = usePageData<Schedule[]>(schedulesPath);
@@ -190,13 +214,13 @@ export function ModelSentences() {
         <ModelPicker
           appearance="statement"
           manageConnections={false}
-          target={laneTarget(data, kind, usage.data?.lanes[kind])}
+          target={laneTarget(t, data, kind, usage.data?.lanes[kind])}
           label={
             light
-              ? 'the light model'
+              ? t('models.lightModelLower')
               : own
-                ? (modelOf(data, own)?.name ?? unavailableLabel)
-                : 'the same model'
+                ? (modelOf(data, own)?.name ?? t('models.unavailableModel'))
+                : t('models.sameModelLower')
           }
         />
         {light ? `, ${light.name}` : ''}
@@ -220,7 +244,7 @@ export function ModelSentences() {
   const work = usage.data;
   const price =
     work &&
-    estimate(data, [
+    estimate(t, data, [
       { usage: work.lanes.chat, model: data.selection },
       { usage: work.lanes.schedule, model: routeModel(data, 'schedule')?.selection },
       { usage: work.lanes.background, model: routeModel(data, 'background')?.selection },
@@ -229,92 +253,127 @@ export function ModelSentences() {
         model: routeModel(data, kind, { task, schedule })?.selection,
       })),
     ]);
+  const [chatBefore, chatAfter] = splitOn(t, 'models.chatSentence', {}, 'model');
+  const [backupBefore, backupAfter] = splitOn(t, 'models.backupSentence', {}, 'backups');
+  const [schedulesBefore, schedulesAfter] = splitOn(t, 'models.schedulesSentence', {}, 'lane');
+  const [backgroundBefore, backgroundAfter] = splitOn(t, 'models.backgroundSentence', {}, 'lane');
   return (
-    <section className="model-current-section" aria-label="Your models">
+    <section className="model-current-section" aria-label={t('models.yourModels')}>
       <div className="statement-summary model-sentences">
         <p>
-          When you talk to Nod, it uses{' '}
+          {chatBefore}
           <ModelPicker
             appearance="statement"
             manageConnections={false}
             usage={work?.lanes.chat}
-            label={chat?.name ?? 'no model yet'}
+            label={chat?.name ?? t('models.noModelYet')}
           />
-          .
+          {chatAfter}
         </p>
         {chat && (
           <p>
-            If it’s busy or unavailable, Nod tries{' '}
+            {backupBefore}
             {backups.length
               ? backups.map((choice, index) => (
                   <Fragment key={index}>
-                    {index ? ', then ' : ''}
+                    {index ? `${t('models.thenFragment')} ` : ''}
                     <ModelPicker
                       appearance="statement"
                       manageConnections={false}
-                      target={backupTarget(data, index)}
-                      label={`${modelOf(data, choice)?.name ?? unavailableLabel}${
+                      target={backupTarget(t, data, index)}
+                      label={`${modelOf(data, choice)?.name ?? t('models.unavailableModel')}${
                         choice.connectionId === data.selection?.connectionId &&
                         choice.modelId === data.selection?.modelId
-                          ? ' (already your chat model)'
+                          ? ` ${t('models.alreadyChat')}`
                           : ''
                       }`}
                     />
                   </Fragment>
                 ))
-              : 'no other model'}
-            .
+              : t('models.noOtherModel')}
+            {backupAfter}
           </p>
         )}
-        <p>Schedules use {lane('schedule')}.</p>
-        <p>Work Nod starts on its own uses {lane('background')}.</p>
-        {ownSchedules.map((schedule) => (
-          <p key={schedule.id}>
-            {schedule.title} uses{' '}
-            <ModelPicker
-              appearance="statement"
-              manageConnections={false}
-              target={scheduleTarget(data, schedule, work?.schedules[schedule.id])}
-              label={modelOf(data, schedule.model)?.name ?? unavailableLabel}
-            />
-            .
-          </p>
-        ))}
-        {ownTasks.map((task) => (
-          <p key={task.id}>
-            {task.title} uses{' '}
-            <ModelPicker
-              appearance="statement"
-              manageConnections={false}
-              target={taskTarget(data, task, work?.tasks[task.id])}
-              label={modelOf(data, task.model)?.name ?? unavailableLabel}
-            />
-            .
-          </p>
-        ))}
+        <p>
+          {schedulesBefore}
+          {lane('schedule')}
+          {schedulesAfter}
+        </p>
+        <p>
+          {backgroundBefore}
+          {lane('background')}
+          {backgroundAfter}
+        </p>
+        {ownSchedules.map((schedule) => {
+          const [before, after] = splitOn(
+            t,
+            'models.usesSentence',
+            { title: schedule.title },
+            'model',
+          );
+          return (
+            <p key={schedule.id}>
+              {before}
+              <ModelPicker
+                appearance="statement"
+                manageConnections={false}
+                target={scheduleTarget(t, data, schedule, work?.schedules[schedule.id])}
+                label={modelOf(data, schedule.model)?.name ?? t('models.unavailableModel')}
+              />
+              {after}
+            </p>
+          );
+        })}
+        {ownTasks.map((task) => {
+          const [before, after] = splitOn(
+            t,
+            'models.usesSentence',
+            { title: task.title },
+            'model',
+          );
+          return (
+            <p key={task.id}>
+              {before}
+              <ModelPicker
+                appearance="statement"
+                manageConnections={false}
+                target={taskTarget(t, data, task, work?.tasks[task.id])}
+                label={modelOf(data, task.model)?.name ?? t('models.unavailableModel')}
+              />
+              {after}
+            </p>
+          );
+        })}
       </div>
       {chat && backups.length < 3 && (
         <p className="model-sentences-note">
           <ModelPicker
             appearance="statement"
             manageConnections={false}
-            target={backupTarget(data, backups.length)}
-            label="Add a backup model"
+            target={backupTarget(t, data, backups.length)}
+            label={t('models.addBackup')}
           />
         </p>
       )}
       {chat?.audio && (
         <p className="model-sentences-note">
-          {chat.textModelName ? `Text support: ${chat.textModelName}` : 'Text model unavailable'}
+          {chat.textModelName
+            ? t('models.textSupport', { name: chat.textModelName })
+            : t('models.textModelUnavailable')}
         </p>
       )}
       {price && price.recorded > 0 && (
         <p className="model-sentences-note" role="status">
           {price.unpriced.length
-            ? `Work on ${price.unpriced.join(' and ')} has no price in Nod.`
+            ? t('models.noPriceWork', {
+                names: price.unpriced.join(` ${t('models.andFragment').trim()} `),
+              })
             : Math.abs(price.projected - price.recorded) >= 0.01
-              ? `With these choices, the last 30 days would have cost about ${money(price.projected)} instead of ${money(price.recorded)}.`
-              : `Last 30 days: ${money(price.recorded)}.`}
+              ? t('models.projectedSentence', {
+                  projected: money(price.projected),
+                  recorded: money(price.recorded),
+                })
+              : t('models.last30', { recorded: money(price.recorded) })}
         </p>
       )}
     </section>
@@ -322,6 +381,7 @@ export function ModelSentences() {
 }
 
 export function WorkModel({ task }: { task: Task }) {
+  const t = useT();
   const models = useModels();
   const usage = usePageData<WorkUsageResponse>(workUsagePath);
   const data = models.data;
@@ -332,22 +392,22 @@ export function WorkModel({ task }: { task: Task }) {
   const chosen = modelOf(data, current.selection);
   const follows =
     current.follows === 'task'
-      ? 'its own choice'
+      ? t('models.ownChoice')
       : current.follows === 'schedule'
-        ? 'same as its schedule'
+        ? t('models.sameAsScheduleLower')
         : current.follows === 'light'
-          ? `same as ${kindNames[kind]}, the light model`
-          : `same as ${kindNames[kind]}`;
+          ? `${t('models.sameAsKind', { kind: getKindName(t, kind) })}, ${t('models.lightModelLower')}`
+          : t('models.sameAsKind', { kind: getKindName(t, kind) });
   return (
     <div className="work-model">
-      <span className="work-model-label">Model</span>
+      <span className="work-model-label">{t('models.modelLabel')}</span>
       <span className="work-model-value">
-        <strong>{chosen?.name ?? 'Model unavailable'}</strong> · {follows}
+        <strong>{chosen?.name ?? t('models.modelUnavailable')}</strong> · {follows}
       </span>
       <ModelPicker
         manageConnections={false}
-        target={taskTarget(data, { ...task, work: kind }, usage.data?.tasks[task.id])}
-        label="Change"
+        target={taskTarget(t, data, { ...task, work: kind }, usage.data?.tasks[task.id])}
+        label={t('models.change')}
         appearance="quiet"
       />
     </div>
@@ -355,6 +415,7 @@ export function WorkModel({ task }: { task: Task }) {
 }
 
 export function ScheduleCost({ schedule }: { schedule: Schedule }) {
+  const t = useT();
   const models = useModels();
   const usage = usePageData<WorkUsageResponse>(workUsagePath);
   const data = models.data;
@@ -362,25 +423,28 @@ export function ScheduleCost({ schedule }: { schedule: Schedule }) {
   const name = data && current ? modelOf(data, current.selection)?.name : undefined;
   const spent = usage.data?.schedules[schedule.id];
   const recent = spent ? spent.agentUsd + spent.otherUsd : 0;
+  const [moneyBefore, moneyAfter] = splitOn(t, 'models.moneyLast30', { money: money(recent) }, 'money');
   if (schedule.kind !== 'recurring' && recent <= 0) return null;
   return (
     <div className="work-model">
-      <span className="work-model-label">Expected cost</span>
+      <span className="work-model-label">{t('models.expectedCost')}</span>
       <span className="work-model-value">
         {schedule.monthlyUsd !== null ? (
           <>
-            <strong>≈{money(schedule.monthlyUsd)} a month</strong>
-            {name && ` on ${name}`}
-            {recent > 0 && ` · ${money(recent)} in the last 30 days`}
+            <strong>{t('models.perMonth', { money: money(schedule.monthlyUsd) })}</strong>
+            {name && ` ${t('models.onModel', { name })}`}
+            {recent > 0 && ` · ${t('models.moneyLast30', { money: money(recent) })}`}
           </>
         ) : schedule.kind === 'recurring' ? (
           <>
-            <strong>No estimate yet</strong>
-            {recent > 0 && ` · ${money(recent)} in the last 30 days`}
+            <strong>{t('models.noEstimate')}</strong>
+            {recent > 0 && ` · ${t('models.moneyLast30', { money: money(recent) })}`}
           </>
         ) : (
           <>
-            <strong>{money(recent)}</strong> in the last 30 days
+            {moneyBefore}
+            <strong>{money(recent)}</strong>
+            {moneyAfter}
           </>
         )}
       </span>
@@ -389,6 +453,7 @@ export function ScheduleCost({ schedule }: { schedule: Schedule }) {
 }
 
 export function ScheduleModel({ schedule }: { schedule: Schedule }) {
+  const t = useT();
   const models = useModels();
   const usage = usePageData<WorkUsageResponse>(workUsagePath);
   const data = models.data;
@@ -398,8 +463,8 @@ export function ScheduleModel({ schedule }: { schedule: Schedule }) {
   return (
     <ModelPicker
       manageConnections={false}
-      target={scheduleTarget(data, schedule, usage.data?.schedules[schedule.id])}
-      label={current && !modelOf(data, current.selection) ? 'Model unavailable' : undefined}
+      target={scheduleTarget(t, data, schedule, usage.data?.schedules[schedule.id])}
+      label={current && !modelOf(data, current.selection) ? t('models.modelUnavailable') : undefined}
     />
   );
 }

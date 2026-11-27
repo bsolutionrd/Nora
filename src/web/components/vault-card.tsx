@@ -3,8 +3,10 @@ import type { VaultActivity } from '../../shared/contracts';
 import { api, errorMessage } from '../lib/api';
 import { VaultActivityPages } from './vault-activity';
 import { Notice } from './ui';
+import { useT } from '../lib/i18n';
 
 export function VaultCardPayments({ cardId }: { cardId: string }) {
+  const t = useT();
   const [activity, setActivity] = useState<VaultActivity | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -28,7 +30,7 @@ export function VaultCardPayments({ cardId }: { cardId: string }) {
             <VaultActivityPages activity={activity} item={cardId} />
           </div>
         ) : (
-          <p className="statement-empty">Nod hasn’t used this card yet.</p>
+          <p className="statement-empty">{t('vault.cardNotUsedYet')}</p>
         )}
       </section>
     </>

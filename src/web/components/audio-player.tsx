@@ -5,6 +5,7 @@ import { loadAudioWaveform } from '../lib/audio-waveform';
 import { localPreviewUrl, ownedArtifactUrl } from '../lib/attachment-url';
 import type { ImagePreview } from './attachment-images';
 import { Button } from './ui';
+import { useT } from '../lib/i18n';
 
 function audioTime(seconds: number) {
   const value = Math.max(0, Math.floor(seconds));
@@ -23,6 +24,7 @@ export function AudioPlayer(props: AudioPlayerProps) {
 }
 
 function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
+  const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const frame = useRef(0);
@@ -96,7 +98,7 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
     setCurrent(element.currentTime);
   };
   const progress = duration ? Math.min(1, current / duration) : 0;
-  const playLabel = failed ? 'Retry audio' : playing ? 'Pause audio' : 'Play audio';
+  const playLabel = failed ? t('audio.retry') : playing ? t('audio.pause') : t('audio.play');
   const bars = peaks ? (
     peaks.map((peak, index) => (
       <rect key={index} x={index * 5} y={24 - peak * 16} width="3" height={peak * 32} rx="1.5" />
@@ -197,7 +199,7 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
           step="0.1"
           value={Math.min(current, duration)}
           disabled={!duration || failed}
-          aria-label="Seek audio"
+          aria-label={t('audio.seek')}
           aria-valuetext={`${audioTime(current)} of ${audioTime(duration)}`}
           onChange={(event) => seek(Number(event.target.value))}
           onKeyDown={(event) => {
@@ -216,7 +218,7 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
           <span className="audio-player-separator"> / </span>
           <span className="audio-player-total">{duration ? audioTime(duration) : '–:––'}</span>
         </span>
-        <Tooltip content="Change playback speed">
+        <Tooltip content={t('audio.speed')}>
           <button
             type="button"
             className="audio-player-rate"
@@ -235,17 +237,17 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
           variant="ghost"
           size="icon"
           className="audio-player-download"
-          title="Download audio"
+          title={t('audio.download')}
           asChild
         >
-          <a href={item.url} download={item.name} aria-label={`Download ${item.name}`}>
+          <a href={item.url} download={item.name} aria-label={t('audio.downloadName', { name: item.name })}>
             <Download size={16} aria-hidden="true" />
           </a>
         </Button>
       </div>
       {failed && (
         <p className="audio-player-error" role="status">
-          Audio unavailable. Retry or download the file.
+          {t('audio.unavailable')}
         </p>
       )}
     </div>

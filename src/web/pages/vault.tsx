@@ -14,11 +14,14 @@ import { VaultImportDialog } from '../components/vault-import-dialog';
 import { originLabel } from '../lib/vault-name';
 import { cn } from '../lib/utils';
 import { Loading, Notice, SearchField } from '../components/ui';
+import { useT } from '../lib/i18n';
 
-function subtitle(item: VaultListEntry) {
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
+
+function subtitle(item: VaultListEntry, t: TranslateFn) {
   if (item.kind === 'card')
     return `${item.brand} •••• ${item.last4} · ${formatCardExpiry(item.expiryMonth, item.expiryYear)}`;
-  if (item.unreadable) return 'Can’t be opened';
+  if (item.unreadable) return t('vault.cantOpen');
   return item.username || originLabel(item.origin);
 }
 
@@ -32,6 +35,7 @@ function requested() {
 }
 
 export function Vault({ hidden = false }: { hidden?: boolean }) {
+  const t = useT();
   const {
     data: entries,
     error: loadError,
@@ -61,7 +65,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
     .filter(
       (item) =>
         !search ||
-        [item.label, subtitle(item), item.kind === 'card' ? '' : originLabel(item.origin)]
+        [item.label, subtitle(item, t), item.kind === 'card' ? '' : originLabel(item.origin)]
           .join(' ')
           .toLowerCase()
           .includes(search),
@@ -176,7 +180,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
         </span>
         <span className="vault-item-text">
           <strong>{item.label}</strong>
-          <span>{subtitle(item)}</span>
+          <span>{subtitle(item, t)}</span>
         </span>
         {!split && <ChevronRight className="vault-item-chevron" size={16} aria-hidden="true" />}
       </button>
@@ -186,7 +190,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
   const detail = adding ? (
     <VaultSurface
       key={`new-${adding}`}
-      label={adding === 'card' ? 'New payment card' : 'New login'}
+      label={adding === 'card' ? t('vault.newCard') : t('vault.newLogin')}
       autoFocus={false}
       onClose={closeAdd}
     >
@@ -239,7 +243,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
           <PageTitle path="/vault" />
           <div className="secondary-heading-actions">
             <ActionMenu
-              label="Add to Vault"
+              label={t('vault.addTo')}
               open={menu}
               onOpenChange={setMenu}
               contentClassName="vault-new-menu"
@@ -251,18 +255,16 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
               trigger={
                 <button ref={newTrigger} type="button" className="button button-primary button-sm">
                   <Plus size={16} aria-hidden="true" />
-                  Add
+                  {t('vault.add')}
                 </button>
               }
             >
               <ActionMenuItem onClick={() => start('login')}>
                 <Globe size={16} aria-hidden="true" />
-                Login
+                {t('vault.login')}
               </ActionMenuItem>
               <ActionMenuItem onClick={() => start('card')}>
-                <CreditCard size={16} aria-hidden="true" />
-                Payment card
-              </ActionMenuItem>
+                <CreditCard size={16} aria-hidden="true" />{t('vault.paymentCard')}</ActionMenuItem>
               <ActionMenuItem
                 onClick={() => {
                   openingDialog.current = true;
@@ -271,9 +273,7 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
                   setImporting(true);
                 }}
               >
-                <Import size={16} aria-hidden="true" />
-                Import passwords
-              </ActionMenuItem>
+                <Import size={16} aria-hidden="true" />{t('vault.importPasswords')}</ActionMenuItem>
             </ActionMenu>
           </div>
         </header>
@@ -282,27 +282,25 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
       <div className="vault-layout">
         {!pageMode && empty && (
           <div className="statement vault-start">
-            <p className="statement-summary">
-              Nod has <b>no logins</b> and <b>no cards</b> yet.
-            </p>
+            <p className="statement-summary">{t('vault.empty')}</p>
             <div className="vault-doors">
               {[
                 {
                   icon: Import,
-                  label: 'Import passwords',
-                  detail: 'From Chrome, 1Password or another manager',
+                  label: t('vault.importPasswords'),
+                  detail: t('vault.importDetail'),
                   run: () => setImporting(true),
                 },
                 {
                   icon: KeyRound,
-                  label: 'Add a login',
-                  detail: 'Nod signs in when a task needs it',
+                  label: t('vault.addLogin'),
+                  detail: t('vault.addLoginDetail'),
                   run: () => start('login'),
                 },
                 {
                   icon: CreditCard,
-                  label: 'Add a card',
-                  detail: 'You approve each payment with its security code',
+                  label: t('vault.addCard'),
+                  detail: t('vault.addCardDetail'),
                   run: () => start('card'),
                 },
               ].map(({ icon: Icon, label, detail, run }) => (
@@ -326,11 +324,11 @@ export function Vault({ hidden = false }: { hidden?: boolean }) {
               type="search"
               value={query}
               placeholder="Search"
-              aria-label="Search logins and cards"
+              aria-label={t('vault.search')}
               onChange={(event) => setQuery(event.target.value)}
             />
             {!entries ? (
-              loading && <Loading label="Opening logins and cards…" />
+              loading && <Loading label={t('vault.opening')} />
             ) : visible.length ? (
               <div className="vault-items">{visible.map(row)}</div>
             ) : (

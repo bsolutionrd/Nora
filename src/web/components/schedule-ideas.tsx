@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Connection } from '../../shared/contracts';
 import { integrationServices } from '../../shared/integrations';
 import { usePageData } from '../hooks/use-page-data';
+import { useT } from '../lib/i18n';
 import { ServiceLogo } from './service-logo';
 
 type Idea = { title: string; when: string; app?: string };
@@ -36,6 +37,7 @@ function shuffled<T>(items: T[]) {
 }
 
 export function ScheduleIdeas({ first, onAsk }: { first: boolean; onAsk(text: string): void }) {
+  const t = useT();
   const { data: connections } = usePageData<Connection[]>('/api/apps');
   const { data: personal, loading } = usePageData<{ ideas: Idea[] }>('/api/schedules/ideas');
   const [order] = useState(() => shuffled(ideas));
@@ -65,7 +67,7 @@ export function ScheduleIdeas({ first, onAsk }: { first: boolean; onAsk(text: st
   return (
     <section className="schedule-ideas" aria-labelledby="schedule-ideas-title">
       <h2 id="schedule-ideas-title">
-        {first ? 'Or start from an idea' : 'Ideas for another schedule'}
+        {first ? t('ideas.orStart') : t('ideas.anotherSchedule')}
       </h2>
       <div className="task-cards">
         {shown.map((idea) => {
@@ -85,7 +87,11 @@ export function ScheduleIdeas({ first, onAsk }: { first: boolean; onAsk(text: st
               <span className="task-title">{idea.title}</span>
               <span className="task-meta">
                 {idea.app && <ServiceLogo slug={idea.app} size={16} />}
-                <span>{app ? `${idea.when} · Connect ${name}` : idea.when}</span>
+                <span>
+                  {app
+                    ? `${idea.when} · ${t('apps.connectService', { name })}`
+                    : idea.when}
+                </span>
               </span>
             </button>
           );

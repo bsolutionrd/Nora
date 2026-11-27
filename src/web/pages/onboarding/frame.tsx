@@ -3,15 +3,18 @@ import { Bug } from '../../components/icons';
 import { onboardingSteps, type OnboardingStep } from '../../../shared/onboarding';
 import { NodGlyph } from '../../components/motion';
 import { Button } from '../../components/ui';
+import { useT } from '../../lib/i18n';
 
-const stepNames: Record<OnboardingStep, string> = {
-  welcome: 'Welcome to Nod',
-  about: 'About you',
-  email: 'Connect your email',
-  brain: 'Connect an AI provider',
-  privacy: 'Help improve Nod',
-  join: 'Stay up to date',
-};
+type TranslateFn = (key: string, vars?: Record<string, string | number>) => string;
+
+const getStepNames = (t: TranslateFn): Record<OnboardingStep, string> => ({
+  welcome: t('onboarding.frame.welcome'),
+  about: t('onboarding.frame.about'),
+  email: t('onboarding.frame.email'),
+  brain: t('onboarding.frame.brain'),
+  privacy: t('onboarding.frame.privacy'),
+  join: t('onboarding.frame.join'),
+});
 
 export function OnboardingFrame({
   step,
@@ -28,6 +31,7 @@ export function OnboardingFrame({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   const welcome = step === 'welcome';
   const progressSteps = steps.filter((item) => item !== 'welcome');
   const index = progressSteps.findIndex((item) => item === step);
@@ -42,7 +46,10 @@ export function OnboardingFrame({
           <div
             className="ob-dots"
             role="img"
-            aria-label={`Step ${index + 1} of ${progressSteps.length}`}
+            aria-label={t('onboarding.frame.stepOf', {
+              n: index + 1,
+              total: progressSteps.length,
+            })}
           >
             {progressSteps.map((dot, at) => (
               <span
@@ -59,16 +66,16 @@ export function OnboardingFrame({
                 size="sm"
                 className="ob-feedback"
                 onClick={onFeedback}
-                aria-label="Report bug"
+                aria-label={t('onboarding.frame.reportBug')}
               >
                 <Bug size={16} aria-hidden="true" />
-                <span className="ob-header-label">Report bug</span>
+                <span className="ob-header-label">{t('onboarding.frame.reportBug')}</span>
               </Button>
             )}
           </div>
         </header>
       )}
-      <main className="ob-main" ref={mainRef} tabIndex={-1} aria-label={stepNames[step]}>
+      <main className="ob-main" ref={mainRef} tabIndex={-1} aria-label={getStepNames(t)[step]}>
         {children}
       </main>
       {footer && <footer className="ob-frame-footer">{footer}</footer>}

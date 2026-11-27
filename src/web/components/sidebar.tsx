@@ -5,6 +5,7 @@ import { Tooltip } from './tooltip';
 import { desktopSettingsAvailable } from '../lib/desktop';
 import type { AccountControls } from './account-menu';
 import { currentTheme, setTheme, subscribeTheme } from '../lib/theme';
+import { useT } from '../lib/i18n';
 import {
   isEditingTarget,
   navigationShortcut,
@@ -31,20 +32,27 @@ export function Sidebar({
   account?: AccountControls;
   actionsRef?: Ref<HTMLDivElement>;
 }) {
+  const t = useT();
   const [hints, setHints] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const unreadLabel =
     unreadCount > 99
-      ? 'More than 99 unread messages'
+      ? t('chat.unreadMoreThan99')
       : unreadPending
         ? unreadCount
-          ? `${unreadCount} or more unread messages`
-          : 'Checking unread messages'
-        : `${unreadCount} unread ${unreadCount === 1 ? 'message' : 'messages'}`;
+          ? t('chat.unreadOrMore', { count: unreadCount })
+          : t('chat.unreadChecking')
+        : unreadCount === 1
+          ? t('chat.unreadOne')
+          : t('chat.unreadMany', { count: unreadCount });
   const chatLabel = [
-    'Chat',
+    t('nav.chat'),
     unreadCount || unreadPending ? unreadLabel : null,
-    presence === 'waiting' ? 'waiting for you' : presence === 'working' ? 'Nod is working' : null,
+    presence === 'waiting'
+      ? t('chat.waitingForYou')
+      : presence === 'working'
+        ? t('chat.noraWorking')
+        : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -67,7 +75,7 @@ export function Sidebar({
   const mobileSheet = useRef<HTMLDialogElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => 'light');
   const ThemeIcon = theme === 'dark' ? Sun : Moon;
-  const themeLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  const themeLabel = theme === 'dark' ? t('chat.switchToLightTheme') : t('chat.switchToDarkTheme');
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const desktop = desktopSettingsAvailable();
@@ -199,12 +207,12 @@ export function Sidebar({
     };
   }, [mac, desktop]);
   return (
-    <aside className="sidebar" aria-label="Sidebar">
+    <aside className="sidebar" aria-label={t('chat.sidebar')}>
       <div className="sidebar-header">
         <a
           href="/"
           className="brand"
-          aria-label="Nod"
+          aria-label="Nora"
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -212,10 +220,10 @@ export function Sidebar({
           }}
         >
           <BrandMark />
-          <span>Nod</span>
+          <span>Nora</span>
         </a>
       </div>
-      <nav className="main-nav" aria-label="Main navigation" id="sidebar-navigation">
+      <nav className="main-nav" aria-label={t('chat.mainNavigation')} id="sidebar-navigation">
         <ul
           onKeyDown={(event) => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -241,10 +249,15 @@ export function Sidebar({
             const label = desktop ? shortcutLabel(item.key, mac) : undefined;
             return (
               <li key={item.path}>
-                <Tooltip content={item.label} shortcut={label} side="right" forceOpen={hints}>
+                <Tooltip
+                  content={t(item.labelKey)}
+                  shortcut={label}
+                  side="right"
+                  forceOpen={hints}
+                >
                   <a
                     href={item.path}
-                    aria-label={item.path === '/' ? chatLabel : item.label}
+                    aria-label={item.path === '/' ? chatLabel : t(item.labelKey)}
                     aria-current={path === item.path ? 'page' : undefined}
                     aria-keyshortcuts={
                       desktop ? `${mac ? 'Meta' : 'Control'}+${item.key}` : undefined
@@ -268,7 +281,7 @@ export function Sidebar({
                       {item.path === '/' && unreadBadge}
                       {item.path === '/' && statusDot}
                     </span>
-                    <span className="nav-label">{item.label}</span>
+                    <span className="nav-label">{t(item.labelKey)}</span>
                   </a>
                 </Tooltip>
               </li>
@@ -307,7 +320,7 @@ export function Sidebar({
           type="button"
           ref={mobileTrigger}
           className="mobile-menu-trigger"
-          aria-label="Navigation menu"
+          aria-label={t('chat.navigationMenu')}
           aria-haspopup="dialog"
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen(true)}
@@ -317,14 +330,14 @@ export function Sidebar({
         <dialog
           ref={mobileSheet}
           className="mobile-sheet"
-          aria-label="Navigation menu"
+          aria-label={t('chat.navigationMenu')}
           onClose={closeMobileMenu}
           onClick={(event) => {
             if (event.target === event.currentTarget) closeMobileMenu();
           }}
         >
           <div className="mobile-sheet-body" tabIndex={-1}>
-            <nav className="mobile-sections" aria-label="Sections">
+            <nav className="mobile-sections" aria-label={t('chat.sections')}>
               {sidebarItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -332,7 +345,7 @@ export function Sidebar({
                     key={item.path}
                     href={item.path}
                     className="mobile-section"
-                    aria-label={item.path === '/' ? chatLabel : item.label}
+                    aria-label={item.path === '/' ? chatLabel : t(item.labelKey)}
                     aria-current={path === item.path ? 'page' : undefined}
                     onClick={(event) => {
                       if (
@@ -351,7 +364,7 @@ export function Sidebar({
                     <span className="nav-icon">
                       <Icon size={20} solid={path === item.path} aria-hidden="true" />
                     </span>
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey)}</span>
                     {item.path === '/' && unreadBadge}
                   </a>
                 );
@@ -369,7 +382,7 @@ export function Sidebar({
                   }}
                 >
                   <Settings size={20} aria-hidden="true" />
-                  <span>Settings</span>
+                  <span>{t('common.settings')}</span>
                 </button>
               </div>
             )}
@@ -386,13 +399,15 @@ export function Sidebar({
               onClick={toggleTheme}
             >
               <ThemeIcon size={20} aria-hidden="true" />
-              <span className="nav-label">{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+              <span className="nav-label">
+                {theme === 'dark' ? t('chat.lightTheme') : t('chat.darkTheme')}
+              </span>
             </button>
           </Tooltip>
         )}
         {account && (
           <Tooltip
-            content="Settings"
+            content={t('common.settings')}
             shortcut={desktop ? shortcutLabel(',', mac) : undefined}
             side="right"
             forceOpen={hints}
@@ -400,13 +415,13 @@ export function Sidebar({
             <button
               type="button"
               className={`nav-link ${path.startsWith('/settings') ? 'nav-link-active' : ''}`}
-              aria-label="Settings"
+              aria-label={t('common.settings')}
               aria-current={path.startsWith('/settings') ? 'page' : undefined}
               aria-keyshortcuts={desktop ? `${mac ? 'Meta' : 'Control'}+,` : undefined}
               onClick={(event) => account.onSettings('General', event.currentTarget)}
             >
               <Settings size={20} solid={path.startsWith('/settings')} aria-hidden="true" />
-              <span className="nav-label">Settings</span>
+              <span className="nav-label">{t('common.settings')}</span>
             </button>
           </Tooltip>
         )}

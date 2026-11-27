@@ -63,8 +63,10 @@ import { BugReportCard } from './bug-report-card';
 import { ScheduleRunTrack } from './schedule-run';
 import { formatFullDateTime, formatTime, useDateFormat } from '../lib/date-format';
 import { copyContent, selectedText } from '../lib/clipboard';
+import { useT } from '../lib/i18n';
 
 function CopyBlock({ children, table = false }: { children: React.ReactNode; table?: boolean }) {
+  const t = useT();
   const content = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState('');
   useEffect(() => {
@@ -75,7 +77,7 @@ function CopyBlock({ children, table = false }: { children: React.ReactNode; tab
   return (
     <div className="message-copy-block" ref={content}>
       {children}
-      <Tooltip content={status === 'Copied' ? 'Copied' : table ? 'Copy table' : 'Copy code'}>
+      <Tooltip content={status === 'Copied' ? t('common.copied') : table ? t('message.copyTable') : t('message.copyCode')}>
         <button
           type="button"
           className="copy-block"
@@ -83,9 +85,9 @@ function CopyBlock({ children, table = false }: { children: React.ReactNode; tab
             const element = content.current?.querySelector<HTMLElement>(table ? 'table' : 'pre');
             void copyContent(element?.textContent ?? '', table ? element : undefined)
               .then(() => setStatus('Copied'))
-              .catch(() => setStatus('Could not copy. Select the text and copy it.'));
+              .catch(() => setStatus(t('message.copyFailed')));
           }}
-          aria-label={status === 'Copied' ? 'Copied' : table ? 'Copy table' : 'Copy code'}
+          aria-label={status === 'Copied' ? t('common.copied') : table ? t('message.copyTable') : t('message.copyCode')}
         >
           {status === 'Copied' ? (
             <Check size={14} aria-hidden="true" />
@@ -94,7 +96,7 @@ function CopyBlock({ children, table = false }: { children: React.ReactNode; tab
           )}
           {status && (
             <span className={status === 'Copied' ? 'sr-only' : undefined} role="status">
-              {status}
+              {status === 'Copied' ? t('common.copied') : status}
             </span>
           )}
         </button>
@@ -130,8 +132,9 @@ export function MessageQuote({
   message: NonNullable<Message['replyTo']>;
   composing?: boolean;
 }) {
+  const t = useT();
   return (
-    <Tooltip content="Go to original message">
+    <Tooltip content={t('message.goToOriginal')}>
       <button
         type="button"
         className="message-reply-quote"
@@ -142,8 +145,8 @@ export function MessageQuote({
         }
       >
         <strong>
-          {composing ? 'Replying to ' : ''}
-          {message.role === 'assistant' ? 'Nod' : composing ? 'yourself' : 'You'}
+          {composing ? t('message.replyingTo') : ''}
+          {message.role === 'assistant' ? 'Nora' : composing ? t('message.yourself') : t('message.you')}
         </strong>
         <span
           className="message-excerpt"
@@ -320,6 +323,7 @@ export interface MessageWork {
 }
 
 export function WorkLabel({ work, mark = true }: { work: MessageWork; mark?: boolean }) {
+  const t = useT();
   const content = (
     <>
       {mark &&
@@ -337,7 +341,7 @@ export function WorkLabel({ work, mark = true }: { work: MessageWork; mark?: boo
     </>
   );
   return work.onOpen ? (
-    <Tooltip content="Go to task">
+    <Tooltip content={t('message.goToTask')}>
       <button
         type="button"
         className="message-work"
@@ -401,6 +405,7 @@ export function MessageBubble({
   handoff?: boolean;
   handoffPaused?: boolean;
 }) {
+  const t = useT();
   const dateFormat = useDateFormat();
   const run =
     message.role === 'assistant' && message.presentation?.type === 'schedule-run'
@@ -589,7 +594,7 @@ export function MessageBubble({
               } else if (result === 'unavailable') {
                 setGone(true);
               } else if (result === false) {
-                setError('Your choice could not be sent. Try again.');
+                setError(t('message.choiceNotSent'));
               }
             },
             (cause) => {
@@ -615,7 +620,7 @@ export function MessageBubble({
               } else if (result === 'unavailable') {
                 setGone(true);
               } else if (result === false) {
-                setError('Your choice could not be sent. Try again.');
+                setError(t('message.choiceNotSent'));
               }
             },
             (cause) => {
@@ -911,7 +916,7 @@ export function MessageBubble({
       clearTimeout(copyTimeout.current);
       copyTimeout.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError('The message could not be copied.');
+      setError(t('message.messageCopyFailed'));
     }
   }
   function reply(method: 'button' | 'context_menu') {
@@ -924,7 +929,7 @@ export function MessageBubble({
     <article
       ref={articleElement}
       className={`message message-${message.role}${grouped ? ' message-grouped' : ''}${arriving ? ' message-arriving' : ''}${panel ? ' message-panel-open' : ''}`}
-      aria-label={streaming ? 'Nod is responding' : message.role === 'user' ? 'You' : 'Nod'}
+      aria-label={streaming ? t('message.noraResponding') : message.role === 'user' ? t('message.you') : 'Nora'}
       data-message-id={streaming ? undefined : message.id}
       onMouseUp={selectQuote}
       onKeyUp={selectQuote}
@@ -1070,12 +1075,12 @@ export function MessageBubble({
             {!streaming && (
               <>
                 {canOpenMenu && (
-                  <Tooltip content="More message actions">
+                  <Tooltip content={t('message.moreActions')}>
                     <button
                       ref={menuTrigger}
                       type="button"
                       className="message-trigger message-menu-trigger"
-                      aria-label="More message actions"
+                      aria-label={t('message.moreActions')}
                       aria-haspopup="menu"
                       aria-expanded={
                         panel?.kind === 'menu' ||
@@ -1101,13 +1106,13 @@ export function MessageBubble({
                     {formatTime(message.createdAt, dateFormat)}
                   </time>
                 </Tooltip>
-                <div className="message-actions" role="group" aria-label="Message actions">
+                <div className="message-actions" role="group" aria-label={t('message.actions')}>
                   {onReply && (
-                    <Tooltip content="Reply">
+                    <Tooltip content={t('message.reply')}>
                       <button
                         type="button"
                         className="message-trigger message-reply-trigger"
-                        aria-label="Reply to message"
+                        aria-label={t('message.replyTo')}
                         onClick={() => reply('button')}
                       >
                         <CornerUpLeft size={17} aria-hidden="true" />
@@ -1115,12 +1120,12 @@ export function MessageBubble({
                     </Tooltip>
                   )}
                   {message.role === 'assistant' && (
-                    <Tooltip content="React">
+                    <Tooltip content={t('message.react')}>
                       <button
                         type="button"
                         className="message-trigger message-react-trigger"
                         ref={pickerTrigger}
-                        aria-label="React to message"
+                        aria-label={t('message.reactTo')}
                         aria-haspopup="dialog"
                         aria-expanded={panel?.kind === 'reactions'}
                         disabled={reacting}
@@ -1137,11 +1142,11 @@ export function MessageBubble({
                     </Tooltip>
                   )}
                   {canCopy && (
-                    <Tooltip content={copied ? 'Copied' : 'Copy message'}>
+                    <Tooltip content={copied ? t('message.messageCopied') : t('message.copyMessage')}>
                       <button
                         type="button"
                         className="message-trigger message-copy-trigger"
-                        aria-label={copied ? 'Message copied' : 'Copy message'}
+                        aria-label={copied ? t('message.messageCopied') : t('message.copyMessage')}
                         onClick={() => void copy('button')}
                       >
                         {copied ? (
@@ -1155,7 +1160,7 @@ export function MessageBubble({
                 </div>
                 {reaction && message.role === 'assistant' ? (
                   <Tooltip
-                    content={`Your reaction: ${selectedName || reactionName(reaction)}. Click to remove`}
+                    content={t('message.yourReaction', { name: selectedName || reactionName(reaction) })}
                     key={reaction}
                   >
                     <button
@@ -1163,7 +1168,7 @@ export function MessageBubble({
                       className={reactionClass}
                       disabled={reacting}
                       onClick={() => void leave(reaction, 'pin')}
-                      aria-label={`Remove your ${selectedName || reactionName(reaction)} reaction`}
+                      aria-label={t('message.removeReaction', { name: selectedName || reactionName(reaction) })}
                     >
                       <span aria-hidden="true">{reactionEmoji(reaction)}</span>
                     </button>
@@ -1171,13 +1176,13 @@ export function MessageBubble({
                 ) : (
                   agentReaction && (
                     <Tooltip
-                      content={`Nod reacted: ${reactionName(agentReaction)}`}
+                      content={t('message.noraReacted', { name: reactionName(agentReaction) })}
                       key={agentReaction}
                     >
                       <span
                         className={reactionClass}
                         role="img"
-                        aria-label={`Nod reacted: ${reactionName(agentReaction)}`}
+                        aria-label={t('message.noraReacted', { name: reactionName(agentReaction) })}
                       >
                         {agentReaction}
                       </span>
@@ -1234,14 +1239,14 @@ export function MessageBubble({
               onClick={() => reply('button')}
             >
               <CornerUpLeft size={14} aria-hidden="true" />
-              Reply to selection
+              {t('message.replySelection')}
             </Button>,
             document.body,
           )}
         {error && <Notice>{error}</Notice>}
         {copied && (
           <span className="sr-only" role="status">
-            Copied
+            {t('common.copied')}
           </span>
         )}
       </div>
@@ -1251,7 +1256,7 @@ export function MessageBubble({
             <ActionMenuSurface
               className="chat-message-menu"
               ref={panelElement}
-              aria-label="Message actions"
+              aria-label={t('message.actions')}
               style={position}
               onKeyDownCapture={(event) => {
                 if (
@@ -1303,13 +1308,11 @@ export function MessageBubble({
                     ) : (
                       <Copy size={16} aria-hidden="true" />
                     )}
-                    Copy
+                    {t('message.copy')}
                   </ActionMenuItem>
                   {!panel.compact && (
                     <ActionMenuItem onClick={() => void copy('context_menu', true)}>
-                      <Copy size={16} aria-hidden="true" />
-                      Copy Markdown
-                    </ActionMenuItem>
+                      <Copy size={16} aria-hidden="true" />{t('message.copyMarkdown')}</ActionMenuItem>
                   )}
                 </>
               )}
@@ -1318,12 +1321,12 @@ export function MessageBubble({
             <div
               className={`chat-emoji-popover${panel.expanded ? '' : ' is-compact'}`}
               role="dialog"
-              aria-label="Choose a reaction"
+              aria-label={t('message.chooseReaction')}
               aria-modal="false"
               ref={panelElement}
               style={{ ...position, height: panel.expanded ? position.maxHeight : undefined }}
             >
-              <Suspense fallback={<Loading label="Loading emoji…" />}>
+              <Suspense fallback={<Loading label={t('message.loadingEmoji')} />}>
                 <ReactionPicker
                   expanded={panel.expanded}
                   selected={reaction}

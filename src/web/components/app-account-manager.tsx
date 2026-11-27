@@ -23,6 +23,7 @@ import {
   Input,
   Notice,
 } from './ui';
+import { useT } from '../lib/i18n';
 
 function accountLabel(account: Connection) {
   const identity = connectionIdentity(account);
@@ -58,6 +59,7 @@ export function AppAccountManager({
   onRestoreFocus(): void;
   onKeyboard?(): void;
 }) {
+  const t = useT();
   const ownTitle = useRef<HTMLHeadingElement>(null);
   const title = titleRef ?? ownTitle;
   const accountTrigger = useRef<HTMLButtonElement | null>(null);
@@ -215,7 +217,7 @@ export function AppAccountManager({
                       ) : (
                         <CircleCheck size={12} aria-hidden="true" />
                       )}
-                      {issue ?? 'Connected'}
+                      {issue ?? t('channels.connected')}
                     </span>
                   </div>
                   <div className="app-account-actions">
@@ -255,7 +257,7 @@ export function AppAccountManager({
           </div>
           {editingName && (
             <form className="app-rename-form" onSubmit={(event) => void saveName(event)}>
-              <Field label="App name">
+              <Field label={t('apps.manager.appName')}>
                 <Input
                   ref={renameInput}
                   autoFocus
@@ -286,7 +288,7 @@ export function AppAccountManager({
                   type="submit"
                   disabled={busy || savingName || !name || name === group?.service.name}
                 >
-                  {savingName ? 'Saving…' : 'Save'}
+                  {savingName ? t('common.saving') : t('common.save')}
                 </Button>
               </div>
             </form>
@@ -344,12 +346,15 @@ export function AppAccountManager({
           }}
         >
           <DialogTitle>
-            Disconnect from{' '}
-            {selected?.canRename ? selected.name : selected?.name.replace(/\s+MCP$/i, '')}?
+            {t('channels.disconnectTitle', {
+              provider: selected?.canRename
+                ? selected.name
+                : selected?.name.replace(/\s+MCP$/i, ''),
+            })}
           </DialogTitle>
           <DialogDescription data-analytics-private>
             {selected && accountLabel(selected)}
-            <span>Nod will lose access to this account. You can connect it again later.</span>
+            <span>{t('apps.loseAccess')}</span>
           </DialogDescription>
           {disconnectError && (
             <div data-analytics-private>
@@ -364,14 +369,14 @@ export function AppAccountManager({
               disabled={disconnecting}
               onClick={() => setSelected(undefined)}
             >
-              Keep account
+              {t('apps.keepAccount')}
             </Button>
             <Button
               variant="destructive"
               disabled={disconnecting}
               onClick={() => void disconnect()}
             >
-              {disconnecting ? 'Disconnecting…' : 'Disconnect'}
+              {disconnecting ? t('channels.disconnecting') : t('channels.disconnect')}
             </Button>
           </div>
         </DialogContent>

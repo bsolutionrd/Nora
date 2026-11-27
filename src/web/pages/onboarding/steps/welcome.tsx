@@ -5,43 +5,48 @@ import { NodGlyph } from '../../../components/motion';
 import { Button } from '../../../components/ui';
 import { appPages } from '../../../../shared/app-links';
 import { desktopRuntimeAvailable } from '../../../lib/desktop';
+import { useT } from '../../../lib/i18n';
 import { legalLinks } from '../../../../shared/onboarding';
 import type { StepProps } from '..';
-
-function differentiators(local: boolean) {
-  return [
-    {
-      icon: MousePointerClick,
-      title: 'Gets tasks done',
-      text: 'Nod uses your apps and its own browser to complete tasks.',
-    },
-    {
-      icon: Sparkles,
-      title: 'Works proactively',
-      text: `Turn on automatic preparation in ${appPages['/settings/notifications']} to get useful work from app changes, within a monthly allowance.`,
-    },
-    {
-      icon: LockKeyhole,
-      title: `Runs on your ${local ? 'computer' : 'server'}`,
-      text: 'Nod works in a private workspace. Sign in with your AI provider or use your own key.',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Keeps you in control',
-      text: 'Nod asks you before taking potentially dangerous actions.',
-    },
-  ];
-}
 
 export function Welcome({
   onNext,
   usageShared,
   traces,
-  actionLabel = 'Get started',
+  actionLabel,
   local = desktopRuntimeAvailable() ||
     ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname),
   note = true,
 }: StepProps & { actionLabel?: string; local?: boolean; note?: boolean }) {
+  const t = useT();
+  const differentiators = [
+    {
+      icon: MousePointerClick,
+      title: t('onboarding.welcome.getsTasksDone.title'),
+      text: t('onboarding.welcome.getsTasksDone.text'),
+    },
+    {
+      icon: Sparkles,
+      title: t('onboarding.welcome.worksProactively.title'),
+      text: t('onboarding.welcome.worksProactively.text', {
+        settings: appPages['/settings/notifications'],
+      }),
+    },
+    {
+      icon: LockKeyhole,
+      title: t('onboarding.welcome.runsOn.title', {
+        place: t(
+          local ? 'onboarding.welcome.runsOn.computer' : 'onboarding.welcome.runsOn.server',
+        ),
+      }),
+      text: t('onboarding.welcome.runsOn.text'),
+    },
+    {
+      icon: ShieldCheck,
+      title: t('onboarding.welcome.keepsYouInControl.title'),
+      text: t('onboarding.welcome.keepsYouInControl.text'),
+    },
+  ];
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       const surface =
@@ -56,13 +61,13 @@ export function Welcome({
   return (
     <section className="ob-step ob-welcome">
       <div className="ob-welcome-content">
-        <h1 className="ob-welcome-wordmark" aria-label="Nod">
+        <h1 className="ob-welcome-wordmark" aria-label="Nora">
           <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
-          <span aria-hidden="true">Nod</span>
+          <span aria-hidden="true">Nora</span>
         </h1>
-        <p className="ob-welcome-copy">An assistant that takes work off your plate.</p>
+        <p className="ob-welcome-copy">{t('onboarding.welcome.tagline')}</p>
         <ul className="ob-welcome-points">
-          {differentiators(local).map(({ icon: Icon, title, text }, index) => (
+          {differentiators.map(({ icon: Icon, title, text }, index) => (
             <li
               key={title}
               className="ob-welcome-point"
@@ -80,12 +85,12 @@ export function Welcome({
         </ul>
         {usageShared && (
           <p className="ob-welcome-usage">
-            Please keep usage data on so the Nod team can see where I get stuck.
+            {t('onboarding.welcome.usageNote')}
             <br />
             <DataSharing className="ob-link" usage traces={traces?.enabled} />
           </p>
         )}
-        <Button onClick={onNext}>{actionLabel}</Button>
+        <Button onClick={onNext}>{actionLabel ?? t('onboarding.welcome.getStarted')}</Button>
       </div>
       {note && <WelcomeNote />}
     </section>
@@ -93,16 +98,17 @@ export function Welcome({
 }
 
 export function WelcomeNote() {
+  const t = useT();
   return (
     <p className="ob-welcome-note">
-      This is a preview version of Nod, developed by n8n
+      {t('onboarding.welcome.previewNote')}
       <br />
       <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
-        Terms of Use
+        {t('onboarding.welcome.terms')}
       </a>
       {' · '}
       <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
-        Privacy policy
+        {t('onboarding.welcome.privacyPolicy')}
       </a>
     </p>
   );

@@ -1,12 +1,12 @@
 {
   "name": "nod-desktop",
-  "productName": "Nod",
+  "productName": "Nora",
   "version": "0.10.3",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "main": "main/main.mjs",
-  "description": "Nod, the open source personal agent from n8n",
+  "description": "Nora, tu agente personal en español — basado en Nod de n8n",
   "scripts": {
     "postinstall": "node scripts/patch-osx-sign.mjs",
     "start": "node scripts/postgres-binaries.mjs && electron .",

@@ -6,6 +6,7 @@ import { Welcome, WelcomeNote } from '../../src/web/pages/onboarding/steps/welco
 import { OnboardingFrame } from '../../src/web/pages/onboarding/frame';
 import { startupMessage, type StartupStage } from '../../src/shared/desktop-startup';
 import { initializeFocusVisibility } from '../../src/web/lib/focus';
+import { useT } from '../../src/web/lib/i18n';
 import { StartupFeedback, type StartupFeedbackDesktop } from './feedback';
 import '../../src/web/theme.css';
 import '../../src/web/components/motion.css';
@@ -83,6 +84,7 @@ function applyPreferences(value: Preferences) {
 }
 
 function OnboardingSetup() {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
@@ -109,7 +111,7 @@ function OnboardingSetup() {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Setup could not be opened. Try again.');
+      setError(cause instanceof Error ? cause.message : t('setup.onboarding.couldNotOpen'));
     } finally {
       pending.current = false;
       setBusy(false);
@@ -128,7 +130,7 @@ function OnboardingSetup() {
               disabled={busy || !desktop}
               onClick={() => void run(() => desktop!.closeConnectionSettings())}
             >
-              Back to Nod
+              {t('setup.onboarding.backToNora')}
             </button>
             <button
               className="server-entry"
@@ -136,7 +138,9 @@ function OnboardingSetup() {
               disabled={busy || !desktop}
               onClick={() => void run(() => desktop!.openConnectionSettings())}
             >
-              {parameters.get('remote') === 'true' ? 'Change server' : 'Connect to a server'}
+              {parameters.get('remote') === 'true'
+                ? t('setup.onboarding.changeServer')
+                : t('setup.onboarding.connectToServer')}
             </button>
           </div>
         }
@@ -145,7 +149,7 @@ function OnboardingSetup() {
           <Welcome
             arrived="forward"
             local={parameters.get('remote') !== 'true'}
-            actionLabel="Continue setup"
+            actionLabel={t('setup.onboarding.continueSetup')}
             onNext={() => {
               if (desktop) void run(() => desktop.continueOnboarding());
             }}
@@ -165,6 +169,7 @@ function OnboardingSetup() {
 }
 
 function ConnectionSetup() {
+  const t = useT();
   const [url, setUrl] = useState('');
   const [token, setToken] = useState('');
   const [connected, setConnected] = useState(false);
@@ -183,7 +188,7 @@ function ConnectionSetup() {
         applyPreferences(preferences);
       })
       .catch(() => {
-        if (active) setError('Your saved connection could not be opened.');
+        if (active) setError(t('setup.connection.savedCouldNotOpen'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -200,7 +205,7 @@ function ConnectionSetup() {
     try {
       await desktop.saveConnection(local ? null : { url, token });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Your connection could not be saved.');
+      setError(cause instanceof Error ? cause.message : t('setup.connection.couldNotSave'));
     } finally {
       pending.current = false;
       setBusy(false);
@@ -217,9 +222,9 @@ function ConnectionSetup() {
             void connect();
           }}
         >
-          <h1>Connect to your server</h1>
-          <p>Use the same assistant in this app, your browser and your chat apps.</p>
-          <label htmlFor="server-address">Server address</label>
+          <h1>{t('setup.connection.title')}</h1>
+          <p>{t('setup.connection.subtitle')}</p>
+          <label htmlFor="server-address">{t('setup.connection.serverAddress')}</label>
           <input
             id="server-address"
             type="url"
@@ -231,10 +236,10 @@ function ConnectionSetup() {
             required
             disabled={busy || loading}
           />
-          <label htmlFor="server-token">Authentication token</label>
+          <label htmlFor="server-token">{t('setup.connection.authToken')}</label>
           <PasswordInput
             id="server-token"
-            revealLabel="authentication token"
+            revealLabel={t('setup.connection.authTokenReveal')}
             type="password"
             value={token}
             onChange={(event) => setToken(event.target.value)}
@@ -245,7 +250,7 @@ function ConnectionSetup() {
             aria-describedby="server-token-help"
           />
           <p id="server-token-help" className="server-help">
-            Enter your server’s NOD_AUTH_TOKEN. Nod saves it in your computer’s secure storage.
+            {t('setup.connection.tokenHelp')}
           </p>
           {error && (
             <p className="server-error" role="alert">
@@ -253,22 +258,20 @@ function ConnectionSetup() {
             </p>
           )}
           <button className="server-connect" type="submit" disabled={busy || loading}>
-            {busy ? 'Connecting…' : 'Connect and restart app'}
+            {busy ? t('setup.connection.connecting') : t('setup.connection.connectAndRestart')}
           </button>
-          <p className="server-help">
-            Your local chats and files are kept. You can switch back anytime.
-          </p>
+          <p className="server-help">{t('setup.connection.keptNote')}</p>
           <div className="server-actions">
             <button
               type="button"
               disabled={busy}
               onClick={() => void desktop?.closeConnectionSettings()}
             >
-              Back
+              {t('common.back')}
             </button>
             {connected && (
               <button type="button" disabled={busy || loading} onClick={() => void connect(true)}>
-                Use this computer
+                {t('setup.connection.useThisComputer')}
               </button>
             )}
           </div>
@@ -279,9 +282,10 @@ function ConnectionSetup() {
 }
 
 function Startup() {
+  const t = useT();
   const [status, setStatus] = useState<Status>(() =>
     !desktop
-      ? { phase: 'error', error: 'Open Nod to finish setup.' }
+      ? { phase: 'error', error: t('setup.startup.openNoraToFinish') }
       : parameters.has('unlocking')
         ? { phase: 'starting', unlockingKeys: true, platform: parameters.get('unlocking')! }
         : { phase: 'preparing' },
@@ -319,7 +323,7 @@ function Startup() {
       },
       () => {
         if (active && !receivedStatus)
-          setStatus({ phase: 'error', error: 'Nod could not start. Try again.' });
+          setStatus({ phase: 'error', error: t('setup.startup.couldNotStart') });
       },
     );
     void Promise.all([desktop.getPreferences(), desktop.getSettings()])
@@ -333,7 +337,7 @@ function Startup() {
         }
       })
       .catch(() => {
-        if (active) setSettingsError('Your saved settings could not be opened. Try again.');
+        if (active) setSettingsError(t('setup.startup.settingsCouldNotOpen'));
       });
     return () => {
       active = false;
@@ -364,7 +368,7 @@ function Startup() {
         ...previous,
         phase: 'error',
         unlockingKeys: false,
-        error: cause instanceof Error ? cause.message : 'Nod could not start. Try again.',
+        error: cause instanceof Error ? cause.message : t('setup.startup.couldNotStart'),
       }));
     } finally {
       recoveryPending.current = false;
@@ -385,7 +389,7 @@ function Startup() {
       if (choice.continued) await desktop.prepare();
     } catch (cause) {
       const message =
-        cause instanceof Error ? cause.message : 'Your choice could not be saved. Try again.';
+        cause instanceof Error ? cause.message : t('setup.startup.choiceCouldNotSave');
       setHandingOff(false);
       setWelcomeError(message);
       if (choice.continued) setStatus({ phase: 'error', error: message });
@@ -402,8 +406,8 @@ function Startup() {
         <div className="titlebar" aria-hidden="true" />
         <SetupProgress
           local={!status.remote}
-          title="Updating Nod…"
-          description="Nod reopens when it’s done."
+          title={t('setup.startup.updatingNora')}
+          description={t('setup.startup.reopensWhenDone')}
         />
       </>
     );
@@ -431,7 +435,7 @@ function Startup() {
                 type="button"
                 onClick={() => void desktop?.openConnectionSettings()}
               >
-                Connect to a server
+                {t('setup.onboarding.connectToServer')}
               </button>
               <WelcomeNote />
             </>
@@ -482,7 +486,7 @@ function Startup() {
   const working = busy || recovering;
   const error =
     !working && failure
-      ? failure.error || failure.message || 'Nod could not start. Try again.'
+      ? failure.error || failure.message || t('setup.startup.couldNotStart')
       : undefined;
   const progress =
     !failure &&
@@ -494,16 +498,18 @@ function Startup() {
       : undefined;
   const description = unlocking
     ? status.platform === 'darwin'
-      ? 'Nod uses your Mac’s Keychain to protect your saved connections. Allow access if macOS asks.'
-      : 'Nod uses your system’s secure storage to protect your saved connections.'
+      ? t('setup.startup.macKeychain')
+      : t('setup.startup.systemStorage')
     : working
       ? firstSetup
-        ? 'Preparing your workspace and browser.'
-        : 'Opening your saved workspace.'
+        ? t('setup.startup.preparingWorkspace')
+        : t('setup.startup.openingWorkspace')
       : error
-        ? 'Your progress is saved.'
+        ? t('onboarding.setup.progressSaved')
         : active.message ||
-          (firstSetup ? 'Preparing your workspace and browser.' : 'Opening your saved workspace.');
+          (firstSetup
+            ? t('setup.startup.preparingWorkspace')
+            : t('setup.startup.openingWorkspace'));
 
   const retry = () =>
     run(async () => {
@@ -539,14 +545,14 @@ function Startup() {
             type="button"
             onClick={() => void desktop?.openConnectionSettings()}
           >
-            Connect to a server
+            {t('setup.onboarding.connectToServer')}
           </button>
         }
         title={
           error
-            ? 'Nod needs another try'
+            ? t('setup.startup.needsAnotherTry')
             : status.remote
-              ? 'Connecting to your server…'
+              ? t('setup.startup.connectingToServer')
               : active.message || startupMessage(active.stage)
         }
         description={unlocking || error ? description : undefined}
@@ -559,10 +565,10 @@ function Startup() {
           <div className="recovery-actions">
             <button type="button" disabled={working} onClick={() => void retry()}>
               {working
-                ? 'Trying again…'
+                ? t('setup.startup.tryingAgain')
                 : failure.needsServerConnection
-                  ? 'Reconnect to server'
-                  : 'Try again'}
+                  ? t('setup.startup.reconnectToServer')
+                  : t('common.tryAgain')}
             </button>
             {!failure.needsServerConnection && (
               <button
@@ -574,12 +580,14 @@ function Startup() {
                     .openStartupFeedback()
                     .catch((cause) =>
                       setReportError(
-                        cause instanceof Error ? cause.message : 'The report form could not open.',
+                        cause instanceof Error
+                          ? cause.message
+                          : t('setup.startup.reportFormCouldNotOpen'),
                       ),
                     );
                 }}
               >
-                Report bug
+                {t('setup.startup.reportBug')}
               </button>
             )}
             <button
@@ -587,7 +595,7 @@ function Startup() {
               disabled={working}
               onClick={() => void run(() => desktop.showStartupLog())}
             >
-              Show startup log
+              {t('setup.startup.showStartupLog')}
             </button>
             {(failure.needsWsl || runtime?.needsWsl) && (
               <button
@@ -595,7 +603,7 @@ function Startup() {
                 disabled={working}
                 onClick={() => void run(() => desktop.installWsl())}
               >
-                Install WSL
+                {t('setup.startup.installWsl')}
               </button>
             )}
             {(failure.needsStorage || runtime?.needsStorage) && (
@@ -604,7 +612,7 @@ function Startup() {
                 disabled={working}
                 onClick={() => void run(() => desktop.chooseComputerDirectory())}
               >
-                Choose folder
+                {t('setup.startup.chooseFolder')}
               </button>
             )}
             {(failure.needsRuntimeArchive || runtime?.needsRuntimeArchive) && (
@@ -618,7 +626,7 @@ function Startup() {
                   })
                 }
               >
-                Choose runtime file
+                {t('setup.startup.chooseRuntimeFile')}
               </button>
             )}
           </div>

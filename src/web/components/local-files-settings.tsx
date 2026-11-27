@@ -5,11 +5,13 @@ import { api, errorMessage } from '../lib/api';
 import { usePageData } from '../hooks/use-page-data';
 import { savePreferences } from '../lib/preferences';
 import type { AccountPreferences } from '../../shared/account';
+import { useT } from '../lib/i18n';
 
 type KeepOut = { available: boolean; paths: string[] };
 const path = '/api/local-files/keep-out';
 
 export function LocalFilesSettings() {
+  const t = useT();
   const { data, update } = usePageData<KeepOut>(path);
   const { data: preferences, error: loadError } =
     usePageData<AccountPreferences>('/api/preferences');
@@ -48,11 +50,11 @@ export function LocalFilesSettings() {
   return (
     <section className="account-region">
       <div className="account-preference-row">
-        <span>Local file access</span>
+        <span>{t('settings.files.localAccess')}</span>
         <Switch
           checked={preferences?.localFilesEnabled ?? false}
           disabled={busy || !preferences}
-          aria-label="Local file access"
+          aria-label={t('settings.files.localAccess')}
           onCheckedChange={(enabled) => void setEnabled(enabled)}
         />
       </div>
@@ -62,8 +64,8 @@ export function LocalFilesSettings() {
       </p>
       {!!data.paths.length && (
         <KeepOutList
-          title="Kept out of local files"
-          hint="Nod never opens or changes anything in these folders. Tell Nod to add one; only you can remove it here."
+          title={t('settings.files.keptOut')}
+          hint={t('settings.files.keptOutHint')}
           items={data.paths}
           removeLabel={(folder) => `Let Nod into ${folder} again`}
           disabled={busy}

@@ -5,6 +5,7 @@ import { ChoiceBadge, ChoiceCopy } from './answer-choices';
 import { AlertCircle, ArrowDown, Check, LoaderCircle, X } from './icons';
 import { ServiceLogo } from './service-logo';
 import { Button } from './ui';
+import { t as tNow, useT } from '../lib/i18n';
 
 export function ActionCard({
   label,
@@ -63,7 +64,7 @@ export function ApprovalFields({
       </dl>
       {body && <div className="action-card-content">{body}</div>}
       {bodyCut && (
-        <p className="action-card-cut">Only the start is shown. The rest is included too.</p>
+        <p className="action-card-cut">{t('actionCard.startShown')}</p>
       )}
     </>
   );
@@ -103,9 +104,9 @@ function useApproval(approval: MessageApproval, disabled: boolean, onAnswer?: An
       )
         message.focus({ preventScroll: true });
       if (!mounted.current) return;
-      if (sent === 'unavailable') setError('This can no longer be answered here.');
+      if (sent === 'unavailable') setError(tNow('card.cannotAnswer'));
       else if (sent) setAnswered(approved ? 'working' : 'declined');
-      else setError('Your answer could not be sent. Try again.');
+      else setError(tNow('card.answerNotSent'));
     } catch (cause) {
       if (mounted.current) setError(errorMessage(cause));
     } finally {
@@ -129,6 +130,7 @@ function ApprovalStatus({
   sends?: boolean;
   notRun?: boolean;
 }) {
+  const t = useT();
   return (
     <span className="action-card-status" data-state={state} role="status">
       {state === 'working' && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
@@ -136,31 +138,32 @@ function ApprovalStatus({
       {state === 'declined' && <X size={16} aria-hidden="true" />}
       {state === 'working'
         ? sends
-          ? 'Sending…'
-          : 'Working…'
+          ? t('actionCard.sending')
+          : t('actionCard.working')
         : state === 'done'
           ? sends
-            ? 'Sent'
-            : 'Done'
+            ? t('actionCard.sent')
+            : t('common.done')
           : state === 'declined'
-            ? 'Cancelled'
+            ? t('actionCard.cancelled')
             : notRun
-              ? 'Not run'
-              : 'Expired'}
+              ? t('card.notRun')
+              : t('actionCard.expired')}
     </span>
   );
 }
 
 function UncertainNote({ app }: { app: string }) {
+  const t = useT();
   return (
     <div className="action-card-note" role="status">
       <p className="action-card-note-title">
         <AlertCircle size={16} aria-hidden="true" />
-        May have run
+        {t('actionCard.mayHaveRun')}
       </p>
       <p>
-        {app || 'The app'} didn’t confirm it, and Nod won’t retry it. Check {app || 'the app'}{' '}
-        before trying again.
+        {app || t('card.theApp')} {t('actionCard.uncertainBefore')} {app || t('card.theAppLower')}{' '}
+        {t('actionCard.uncertainAfter')}
       </p>
     </div>
   );
@@ -176,7 +179,7 @@ interface ApprovalProps {
 }
 
 function declineLabel(approval: MessageApproval) {
-  return approval.decline ?? (/^cancel\b/i.test(approval.title) ? 'No' : 'Cancel');
+  return approval.decline ?? (/^cancel\b/i.test(approval.title) ? tNow('common.no') : tNow('common.cancel'));
 }
 
 export function ApprovalChoiceCard({
@@ -187,6 +190,7 @@ export function ApprovalChoiceCard({
   taskStopped = false,
   children,
 }: ApprovalProps) {
+  const t = useT();
   const id = useId();
   const { state, locked, error, answer } = useApproval(approval, disabled, onAnswer);
   const [stopping, setStopping] = useState(false);
@@ -194,7 +198,7 @@ export function ApprovalChoiceCard({
   const [stopError, setStopError] = useState('');
   const task = Boolean(onStopTask);
   const rows = task
-    ? [approval.title, 'Skip this step', 'Stop the task']
+    ? [approval.title, t('card.skipStep'), t('card.stopTask')]
     : [approval.title, declineLabel(approval)];
   const ended =
     task &&
@@ -241,22 +245,22 @@ export function ApprovalChoiceCard({
               }}
             >
               <ChoiceBadge index={index} />
-              <ChoiceCopy label={stopping && index === 2 ? 'Stopping…' : label} />
+              <ChoiceCopy label={stopping && index === 2 ? t('actionCard.stopping') : label} />
             </button>
           ))}
         </div>
       ) : (
-        <div className="choice-card-list" role="group" aria-label="Your answer">
+        <div className="choice-card-list" role="group" aria-label={t('card.yourAnswer')}>
           <div className="choice-card-row choice-card-chosen">
             {(ended || state !== 'expired') && <ChoiceBadge index={chosen} on />}
             <ChoiceCopy
               label={
                 ended
-                  ? 'Task stopped'
+                  ? t('card.taskStopped')
                   : state === 'expired'
                     ? approval.failure
-                      ? 'Not run'
-                      : 'Expired'
+                      ? t('card.notRun')
+                      : t('actionCard.expired')
                     : rows[chosen]!
               }
             />
@@ -349,8 +353,9 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
 }
 
 export function CodeRequestCard() {
+  const t = useT();
   return (
-    <ActionCard label="Waiting for a security code" title="Card security code">
+    <ActionCard label={t('card.waitingCode')} title={t('card.cardCode')}>
       <div className="code-card-slots" aria-hidden="true">
         {Array.from({ length: 3 }, (_, index) => (
           <span key={index} />
@@ -358,7 +363,7 @@ export function CodeRequestCard() {
       </div>
       <p className="code-card-hint">
         <ArrowDown size={16} aria-hidden="true" />
-        Send the 3- or 4-digit code from your card by itself in the message box.
+        {t('actionCard.codeHint')}
       </p>
     </ActionCard>
   );

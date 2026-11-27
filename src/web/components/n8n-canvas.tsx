@@ -38,6 +38,7 @@ import { formatNumber } from '../lib/date-format';
 import { safeMessageLink } from '../lib/message-links';
 import { CodeView } from './attachment-code';
 import { Button } from './ui';
+import { useT } from '../lib/i18n';
 
 type Category = 'trigger' | 'ai' | 'flow' | 'code' | 'http' | 'other';
 type WorkflowNode = {
@@ -343,6 +344,7 @@ function edgePath(connection: Connection, boxes: Map<string, Box>) {
 }
 
 function Canvas({ workflow }: { workflow: Workflow }) {
+  const t = useT();
   const id = `n8n-${useId().replace(/[^\w-]/g, '')}`;
   const frame = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -722,8 +724,8 @@ function Canvas({ workflow }: { workflow: Workflow }) {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Fit to view"
-          title="Fit to view"
+          aria-label={t('canvas.fitView')}
+          title={t('canvas.fitView')}
           shortcut="0"
           onClick={() => fit(true)}
         >
@@ -751,7 +753,7 @@ function Canvas({ workflow }: { workflow: Workflow }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Close details"
+              aria-label={t('canvas.closeDetails')}
               title="Close"
               shortcut="Esc"
               onClick={close}

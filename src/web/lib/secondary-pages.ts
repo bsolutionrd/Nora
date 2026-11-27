@@ -1,5 +1,6 @@
 import type { ChannelProvider, ChannelSetupSummary, Connection } from '../../shared/contracts';
 import { integrationMetadata } from '../../shared/integrations';
+import { t as tNow } from './i18n';
 
 export function connectionGroups(connections: Connection[], catalog: Connection[] = []) {
   const knownServices = new Set(connections.map((connection) => connection.slug));
@@ -62,8 +63,11 @@ export function connectionGroups(connections: Connection[], catalog: Connection[
 
 export function connectionIssue(connection: Connection) {
   if (connection.slug === 'notion_mcp')
-    return connection.disconnectPending ? 'Removal needs retry' : 'Connect Notion again';
-  if (connection.status !== 'connected' || connection.reconnectRequired) return 'Sign-in required';
+    return connection.disconnectPending
+      ? tNow('connection.notionRemovalRetry')
+      : tNow('connection.notionReconnect');
+  if (connection.status !== 'connected' || connection.reconnectRequired)
+    return tNow('connection.signInRequired');
   return null;
 }
 

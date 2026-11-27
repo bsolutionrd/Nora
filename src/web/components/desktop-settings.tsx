@@ -7,6 +7,7 @@ import {
   type DesktopSettingsChange,
 } from '../lib/desktop';
 import { errorMessage } from '../lib/api';
+import { t } from '../lib/i18n';
 import { analyticsForCurrentSession } from '../lib/analytics';
 
 export function useDesktopSettings(enabled = true) {
@@ -42,7 +43,7 @@ export function useDesktopSettings(enabled = true) {
     };
   }, [enabled, refresh]);
   async function save(change: DesktopSettingsChange) {
-    if (pending.current) throw new Error('Wait for your settings to finish saving.');
+    if (pending.current) throw new Error(t('settings.waitForSave'));
     const previous = settings;
     const capture = analyticsForCurrentSession();
     pending.current = true;

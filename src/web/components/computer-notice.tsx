@@ -9,8 +9,10 @@ import {
   subscribeDesktopStatus,
   type DesktopStatus,
 } from '../lib/desktop';
+import { useT } from '../lib/i18n';
 
 export function ComputerNotice() {
+  const t = useT();
   const [status, setStatus] = useState<DesktopStatus>();
   const [dismissed, setDismissed] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -35,12 +37,12 @@ export function ComputerNotice() {
   if (status?.phase !== 'ready' || runtime?.phase !== 'error' || dismissed === message) return null;
 
   const [label, action] = runtime.needsWsl
-    ? ['Install WSL', installDesktopWsl]
+    ? [t('setup.startup.installWsl'), installDesktopWsl]
     : runtime.needsStorage
-      ? ['Choose folder', chooseDesktopComputerFolder]
+      ? [t('setup.startup.chooseFolder'), chooseDesktopComputerFolder]
       : runtime.needsRuntimeArchive
-        ? ['Choose Runtime pack', importDesktopRuntime]
-        : ['Try again', retryDesktopComputer];
+        ? [t('computerNotice.chooseRuntime'), importDesktopRuntime]
+        : [t('common.tryAgain'), retryDesktopComputer];
 
   const act = (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -51,15 +53,15 @@ export function ComputerNotice() {
   };
 
   return (
-    <aside className="desktop-update-toast" role="status" aria-label="Private computer">
+    <aside className="desktop-update-toast" role="status" aria-label={t('computerNotice.privateComputer')}>
       <div className="desktop-update-toast-content">
-        <strong>Nod’s browser and workspace aren’t available</strong>
+        <strong>{t('computerNotice.browserUnavailable')}</strong>
         <p role="alert">{message}</p>
-        <p>Chat, your apps and schedules keep working.</p>
+        <p>{t('computerNotice.chatKeepsWorking')}</p>
         {failed && <p role="alert">{failed}</p>}
         <div className="desktop-update-toast-actions">
           <Button type="button" size="sm" disabled={busy} onClick={() => act(action)}>
-            {busy ? 'Please wait…' : label}
+            {busy ? t('computerNotice.pleaseWait') : label}
           </Button>
           <Button
             type="button"
@@ -68,7 +70,7 @@ export function ComputerNotice() {
             disabled={busy}
             onClick={() => setDismissed(message)}
           >
-            Not now
+            {t('apps.signIn.notNow')}
           </Button>
         </div>
       </div>
