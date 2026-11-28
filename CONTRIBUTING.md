@@ -1,58 +1,58 @@
-# Contributing to Nod
+# Contribuir a Nora
 
-Thanks for helping improve Nod. The full guide is in the docs: [Contribute to Nod](docs/src/content/docs/contribute/index.mdx). This page has the essentials.
+Gracias por mejorar Nora. Nora es un fork en español de Nod, mantenido por [bsolutionrd](https://github.com/bsolutionrd/Nora). La guía técnica de este código está en [`docs/`](docs/src/content/docs/contribute/index.mdx). Esta página tiene lo esencial del fork.
 
-Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+Quien participe sigue el [código de conducta](CODE_OF_CONDUCT.md).
 
-## Ways to help
+## Formas de ayudar
 
-- **Create an app connector.** Follow [Creating your own connectors](docs/src/content/docs/contribute/apps/index.md) for MCP, HTTP API, and CLI formats, the AI builder skill, required tests, and approval process. Browse [custom connections](https://nod.n8n.io/docs/connect/community-apps/) for examples.
-- **Improve the documentation.** Follow [Write docs](docs/src/content/docs/contribute/write-docs.mdx). You can preview and build the docs site without running Nod.
-- **Report a bug** with the [bug report form](https://github.com/n8n-io/nod/issues/new/choose).
-- **Ask a question or share an idea** in [Discussions](https://github.com/n8n-io/nod/discussions).
-- **Report a vulnerability** privately, as described in the [security policy](SECURITY.md). Never in a public issue.
-- **Send a pull request.** App-only contributions that use the supported profile follow the app guide. For other work larger than a small fix, open an issue or discussion first.
+- **Crear un conector de app.** Sigue [Creating your own connectors](docs/src/content/docs/contribute/apps/index.md): formatos MCP, API HTTP y CLI, la skill de construcción, las pruebas exigidas y el proceso de aprobación.
+- **Mejorar la documentación.** Sigue [Write docs](docs/src/content/docs/contribute/write-docs.mdx). El sitio de documentación se puede previsualizar y construir sin arrancar Nora.
+- **Reportar un fallo** en <https://github.com/bsolutionrd/Nora/issues>.
+- **Hacer una pregunta o proponer una idea** en un issue del mismo repositorio: <https://github.com/bsolutionrd/Nora/issues>.
+- **Reportar una vulnerabilidad** en privado, como dice la [política de seguridad](SECURITY.md). Nunca en un issue público.
+- **Enviar un pull request** a la rama `nora` de <https://github.com/bsolutionrd/Nora>. Una contribución que solo añade una app y usa el perfil soportado sigue la guía de apps. Para otro trabajo más grande que un arreglo pequeño, abre antes un issue.
 
-## Documentation-only changes
+## Cambios solo de documentación
 
-For a docs-only change, you do not need to install or run Nod, start Docker, or connect a model. You need Node.js 24.21.0 or newer and pnpm 10.34.5 installed. From the repository root, install the docs dependencies and start the site:
+Para un cambio solo de documentación no hace falta instalar ni arrancar Nora, ni Docker, ni conectar un modelo. Hacen falta Node.js 24.21.0 o posterior y pnpm 10.34.5. Desde la raíz del repositorio:
 
 ```sh
 pnpm --dir docs install --frozen-lockfile
 pnpm --dir docs dev
 ```
 
-Open `http://localhost:4321/docs/` to preview your changes. Before opening a pull request, build the site and check its internal links:
+Abre `http://localhost:4321/docs/` para ver los cambios. Antes de abrir un pull request, construye el sitio y revisa sus enlaces internos:
 
 ```sh
 pnpm --dir docs build
 ```
 
-See [Write docs](docs/src/content/docs/contribute/write-docs.mdx) for the house style and page guidance.
+El estilo de las páginas está en [Write docs](docs/src/content/docs/contribute/write-docs.mdx).
 
-## Set up and check
+## Preparar y comprobar
 
-For application changes, follow [Install from source](docs/src/content/docs/get-started/install-from-source.mdx), then run Nod with automatic reload:
+Para cambios de la aplicación, sigue [Install from source](docs/src/content/docs/get-started/install-from-source.mdx) y arranca Nora con recarga automática:
 
 ```sh
 pnpm run dev
 ```
 
-Use your own model key and accounts. Run checks that match the files and behavior you change. Documentation and media changes need formatting, link, and visual checks, without application tests or builds. Build the docs site when its pages, configuration, or code change.
+Usa tu propia clave de modelo y tus propias cuentas. Ejecuta las comprobaciones que correspondan a los archivos y al comportamiento que cambias. Los cambios de documentación y de medios necesitan formato, enlaces y revisión visual, sin pruebas ni builds de la aplicación. Construye el sitio de documentación cuando cambien sus páginas, su configuración o su código.
 
-For application changes, start with focused tests. Run broader checks only when needed to verify the affected behavior. See [Checks and tests](docs/src/content/docs/contribute/checks-and-tests.md).
+En cambios de la aplicación, empieza por pruebas acotadas. Amplía las comprobaciones solo cuando haga falta verificar el comportamiento afectado. Ver [Checks and tests](docs/src/content/docs/contribute/checks-and-tests.md).
 
 ## Pull requests
 
-- Use a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) title, such as `fix(backend): handle a missing session`.
-- Keep each pull request to one change, fill in the template, and explain why and how you tested it.
-- For a feature a user can see, add a short [feature video](docs/src/content/docs/contribute/feature-videos.md).
-- Call out changes to approvals, the trust check, Vault, sign-in, the sandbox or owner isolation.
-- Keep keys, credentials and private content out of code, tests, logs and screenshots.
-- Update the docs in [`docs/`](docs/README.md) when setup or behaviour changes.
+- Usa un título de [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), por ejemplo `fix(backend): handle a missing session`.
+- Cada pull request trata un solo cambio, completa la plantilla y explica por qué y cómo se probó.
+- Si la persona que usa Nora puede ver la función, añade un [feature video](docs/src/content/docs/contribute/feature-videos.md) corto.
+- Señala los cambios en aprobaciones, la comprobación de confianza, la Bóveda, el inicio de sesión, el sandbox o el aislamiento del dueño.
+- Deja claves, credenciales y contenido privado fuera del código, las pruebas, los registros y las capturas.
+- Actualiza la documentación en [`docs/`](docs/README.md) cuando cambie la instalación o el comportamiento.
 
-A maintainer reviews every change. See [Pull requests](docs/src/content/docs/contribute/pull-requests.md) for review, merge and release details.
+Cada cambio lo revisa quien mantiene el fork. El detalle de revisión, fusión y publicación del motor está en [Pull requests](docs/src/content/docs/contribute/pull-requests.md).
 
-## License
+## Licencia
 
-Nod is licensed under the [Apache License 2.0](LICENSE). Contributions you submit are licensed under the same terms, as section 5 of the license describes.
+Nora se distribuye bajo la [licencia Apache 2.0](LICENSE). El copyright original de n8n GmbH se conserva. Las contribuciones que envíes quedan bajo los mismos términos, como describe la sección 5 de la licencia.

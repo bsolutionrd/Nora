@@ -1,73 +1,74 @@
-# Security policy
+# Política de seguridad de Nora
 
-Nod keeps saved logins, model keys and connected accounts, and it acts on your behalf. We take reports about it seriously and thank everyone who reports responsibly.
+Nora es un fork en español de Nod, mantenido por [bsolutionrd](https://github.com/bsolutionrd/Nora). Guarda inicios de sesión, claves de modelo y cuentas conectadas, y actúa en nombre de quien lo usa. Los reportes sobre este fork se toman en serio.
 
-## Report a vulnerability
+## Reportar una vulnerabilidad
 
-Do not open a public issue, discussion or pull request for a vulnerability.
+No abras un issue público, una discusión ni un pull request para una vulnerabilidad. No publiques los detalles, una prueba de concepto ni un aviso antes de que quienes mantienen Nora hayan respondido.
 
-Report it privately through [GitHub private vulnerability reporting](https://github.com/n8n-io/nod/security/advisories/new). Only Nod's maintainers and you can see the report. You can also use [n8n's Vulnerability Disclosure Program](https://n8n.io/report-a-vulnerability/); mention Nod in the report.
+Repórtala en privado por el [aviso de seguridad de GitHub](https://github.com/bsolutionrd/Nora/security/advisories/new) del repositorio bsolutionrd/Nora. Solo quienes mantienen Nora y tú ven el reporte.
 
-Please include:
+Incluye:
 
-- the Nod version (desktop: **About** in the app menu; source: `git rev-parse --short HEAD`) and how you run it (desktop app, `pnpm start` or `pnpm run dev`);
-- the affected part, such as the approvals, Vault, sandbox, browser, a channel or the desktop updater;
-- steps to reproduce, the impact you observed and what an attacker needs;
-- a proof of concept that uses synthetic data and accounts you own.
+- la versión de Nora (en la app de escritorio: **Acerca de** en el menú de la app; en el código: `git rev-parse --short HEAD`) y cómo la ejecutas (app de escritorio, `pnpm start` o `pnpm run dev`);
+- la parte afectada, por ejemplo las aprobaciones, la Bóveda, el sandbox, el navegador, un canal o el actualizador de escritorio;
+- los pasos para reproducirlo, el impacto que observaste y qué necesita quien ataca;
+- una prueba de concepto con datos sintéticos y cuentas que sean tuyas.
 
-Never send real passwords, API keys, tokens, private conversations or other people's data. Describe them instead.
+No envíes contraseñas reales, claves de API, tokens, conversaciones privadas ni datos de otras personas. Descríbelos.
 
-## What to expect
+## Qué esperar
 
-- We aim to acknowledge your report within 3 business days.
-- We aim to share a first assessment, including whether we consider it a vulnerability, within 10 business days.
-- We keep you updated while we work on a fix and tell you when it ships.
-- We publish a GitHub security advisory for confirmed vulnerabilities and credit you unless you prefer not to be named.
+- El objetivo es confirmar la recepción en 3 días hábiles.
+- El objetivo es dar una primera valoración, incluida si se considera una vulnerabilidad, en 10 días hábiles.
+- Se te informa mientras se trabaja en una corrección y cuando esa corrección queda publicada.
+- Las vulnerabilidades confirmadas se publican como aviso de seguridad de GitHub y se te acredita, salvo que pidas no aparecer.
 
-We ask you to keep the details private until a fix is released, or for 90 days after your report if that comes first. If a fix needs longer, we will explain why and agree a date with you.
+Mantén los detalles en privado hasta que salga una corrección, o durante 90 días desde tu reporte si eso ocurre antes. Si la corrección necesita más tiempo, se explica el motivo y se acuerda una fecha contigo.
 
-## Supported versions
+## Versiones cubiertas
 
-Nod is an early preview. Fixes go into `main` and the next desktop release. Use the latest release for your platform.
+Nora es un fork en desarrollo. Las correcciones entran en la rama `nora` de <https://github.com/bsolutionrd/Nora>.
 
-| Version                            | Supported |
-| ---------------------------------- | --------- |
-| Latest desktop release             | Yes       |
-| Latest `main`                      | Yes       |
-| Older desktop releases and commits | No        |
+| Versión                                      | Cubierta |
+| -------------------------------------------- | -------- |
+| Punta actual de la rama `nora`               | Sí       |
+| Commits anteriores de Nora y paquetes viejos | No       |
 
-## Scope
+## Alcance
 
-Report anything that breaks the boundaries in [How Nod protects your data](#how-nod-protects-your-data), for example:
+Reporta lo que rompa los límites descritos en [Cómo protege Nora los datos](#cómo-protege-nora-los-datos), por ejemplo:
 
-- getting past a server check that should have stopped or held an action, such as an approval, a read-only turn or an owner check;
-- reaching the host machine, provider keys or another sandbox from the workspace or browser;
-- reading saved logins, cards, model keys or another owner's data without access;
-- making Nod take an action the server should have held for confirmation by putting content in front of it, such as a web page, email or file;
-- reaching a local Nod server without its access key or launch token;
-- making the desktop app install an update that is unsigned or not the published release;
-- secrets that appear in logs, tool output, feedback reports or analytics.
+- saltarse una comprobación del servidor que debía detener o retener una acción, como una aprobación, un turno de solo lectura o una comprobación de dueño;
+- llegar a la máquina anfitriona, a las claves del proveedor o a otro sandbox desde el espacio de trabajo o el navegador;
+- leer inicios de sesión guardados, tarjetas, claves de modelo o datos de otra persona dueña sin acceso;
+- hacer que Nora ejecute una acción que el servidor debía retener para confirmación, colocando contenido delante, como una página web, un correo o un archivo;
+- llegar al servidor local de Nora sin su clave de acceso o su token de arranque;
+- hacer que la app de escritorio instale una actualización sin firmar o que no sea la publicación prevista;
+- secretos que aparecen en registros, en la salida de una herramienta, en reportes de diagnóstico o en analítica.
 
-These are out of scope:
+Queda fuera de alcance:
 
-- vulnerabilities in model providers, Composio, Telegram, WhatsApp or the websites Nod visits; report those to their owners;
-- attacks that need an already compromised computer, or administrator access to it;
-- a local server that its owner exposed to a network, contrary to the [setup guide](docs/src/content/docs/get-started/install-from-source.mdx);
-- denial of service against your own installation through resource exhaustion;
-- social engineering, phishing and physical attacks;
-- missing hardening, such as a header or a version string, without a demonstrated impact;
-- a vulnerable dependency without a working path through Nod. Report it upstream, and tell us if Nod is exploitable.
+- vulnerabilidades en proveedores de modelos, Composio, Telegram, WhatsApp o los sitios que Nora visita; repórtalas a quienes los mantienen;
+- ataques que necesitan un ordenador ya comprometido, o acceso de administrador a ese ordenador;
+- un servidor local que su dueño expuso a una red, en contra de la [guía de instalación](docs/src/content/docs/get-started/install-from-source.mdx);
+- denegación de servicio contra tu propia instalación por agotamiento de recursos;
+- ingeniería social, phishing y ataques físicos;
+- falta de endurecimiento, como una cabecera o una cadena de versión, sin un impacto demostrado;
+- una dependencia vulnerable sin un camino que funcione a través de Nora. Repórtala aguas arriba y avisa aquí si Nora es explotable.
 
-If you are unsure whether something is in scope, report it privately anyway.
+Si no está claro si algo entra en el alcance, repórtalo en privado de todas formas.
 
-## Research rules
+Un fallo que solo existe en el Nod original, y no en este fork, corresponde a <https://github.com/n8n-io/nod>. Un fallo de este fork se reporta a bsolutionrd/Nora.
 
-Test only installations and accounts you own. Use synthetic data. Do not access or change other people's data, send messages to real recipients, or degrade services that n8n or anyone else runs. Stop and report as soon as you have shown the problem.
+## Reglas de investigación
 
-## How Nod protects your data
+Prueba solo instalaciones y cuentas que sean tuyas. Usa datos sintéticos. No accedas ni cambies datos de otras personas, no envíes mensajes a destinatarios reales y no degrades servicios que corran otras personas. Para y reporta en cuanto hayas mostrado el problema.
 
-Nod uses a language model. External content can affect its decisions. The server limits what the model can do. These limits do not guarantee that each decision is correct. Report a problem privately if it could put users at risk.
+## Cómo protege Nora los datos
 
-The [security model](docs/src/content/docs/trust/security-model.md) defines the current boundaries and limits. [Trust and Vault](docs/src/content/docs/trust/index.mdx) explains permissions and saved data. [Payments](docs/src/content/docs/trust/payments.mdx) explains card use and its limits. [Architecture](docs/src/content/docs/how-it-works/architecture.mdx) describes the system.
+Nora usa un modelo de lenguaje. El contenido externo puede influir en sus decisiones. El servidor limita lo que el modelo puede hacer. Esos límites no garantizan que cada decisión sea correcta. Si un problema puede poner en riesgo a quien usa Nora, repórtalo en privado y no lo publiques antes de avisar.
 
-[AGENTS.md](AGENTS.md#safety-invariants) lists the rules for implementation changes.
+El [modelo de seguridad](docs/src/content/docs/trust/security-model.md) define los límites actuales. [Trust and Vault](docs/src/content/docs/trust/index.mdx) explica los permisos y los datos guardados. [Payments](docs/src/content/docs/trust/payments.mdx) explica el uso de tarjetas y sus límites. [Architecture](docs/src/content/docs/how-it-works/architecture.mdx) describe el sistema.
+
+[AGENTS.md](AGENTS.md#safety-invariants) lista las reglas para los cambios de implementación.

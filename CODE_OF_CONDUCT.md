@@ -1,76 +1,51 @@
-# Contributor Covenant Code of Conduct
+# Código de conducta de Nora
 
-## Our Pledge
+Este código aplica al fork Nora, mantenido por [bsolutionrd](https://github.com/bsolutionrd/Nora). Nora es un fork en español de Nod.
 
-In the interest of fostering an open and welcoming environment, we as
-contributors and maintainers pledge to making participation in our project and
-our community a harassment-free experience for everyone, regardless of age, body
-size, disability, ethnicity, sex characteristics, gender identity and expression,
-level of experience, education, socio-economic status, nationality, personal
-appearance, race, religion, or sexual identity and orientation.
+## Nuestro compromiso
 
-## Our Standards
+Con el fin de fomentar un ambiente abierto y acogedor, las personas que colaboran y quienes mantienen el proyecto se comprometen a que la participación en Nora y en su comunidad sea una experiencia libre de acoso para todo el mundo, sin importar la edad, el tamaño corporal, la discapacidad, la etnia, las características sexuales, la identidad y expresión de género, el nivel de experiencia, la educación, el nivel socioeconómico, la nacionalidad, la apariencia personal, la raza, la religión o la identidad y orientación sexual.
 
-Examples of behavior that contributes to creating a positive environment
-include:
+## Nuestros estándares
 
-- Using welcoming and inclusive language
-- Being respectful of differing viewpoints and experiences
-- Gracefully accepting constructive criticism
-- Focusing on what is best for the community
-- Showing empathy towards other community members
+Ejemplos de comportamiento que contribuyen a crear un ambiente positivo:
 
-Examples of unacceptable behavior by participants include:
+- Usar un lenguaje acogedor e inclusivo
+- Respetar puntos de vista y experiencias distintas
+- Aceptar la crítica constructiva con serenidad
+- Centrarse en lo que es mejor para la comunidad
+- Mostrar empatía hacia otras personas de la comunidad
 
-- The use of sexualized language or imagery and unwelcome sexual attention or
-  advances
-- Trolling, insulting/derogatory comments, and personal or political attacks
-- Public or private harassment
-- Publishing others' private information, such as a physical or electronic
-  address, without explicit permission
-- Other conduct which could reasonably be considered inappropriate in a
-  professional setting
+Ejemplos de comportamiento inaceptable:
 
-## Our Responsibilities
+- Uso de lenguaje o imágenes sexualizadas, y atención o avances sexuales no deseados
+- Troleo, comentarios insultantes o despectivos, y ataques personales o políticos
+- Acoso público o privado
+- Publicar información privada de otras personas, como una dirección física o electrónica, sin permiso explícito
+- Otra conducta que pueda considerarse inapropiada en un entorno profesional
 
-Project maintainers are responsible for clarifying the standards of acceptable
-behavior and are expected to take appropriate and fair corrective action in
-response to any instances of unacceptable behavior.
+## Nuestras responsabilidades
 
-Project maintainers have the right and responsibility to remove, edit, or
-reject comments, commits, code, wiki edits, issues, and other contributions
-that are not aligned to this Code of Conduct, or to ban temporarily or
-permanently any contributor for other behaviors that they deem inappropriate,
-threatening, offensive, or harmful.
+Quienes mantienen Nora deben aclarar los estándares de comportamiento aceptable y se espera que tomen medidas correctivas apropiadas y justas ante cualquier caso de comportamiento inaceptable.
 
-## Scope
+Tienen el derecho y la responsabilidad de eliminar, editar o rechazar comentarios, commits, código, ediciones de la wiki, issues y otras contribuciones que no estén alineadas con este código de conducta, y de bloquear de forma temporal o permanente a quien colabore por otros comportamientos que consideren inapropiados, amenazantes, ofensivos o dañinos.
 
-This Code of Conduct applies both within project spaces and in public spaces
-when an individual is representing the project or its community. Examples of
-representing a project or community include using an official project e-mail
-address, posting via an official social media account, or acting as an appointed
-representative at an online or offline event. Representation of a project may be
-further defined and clarified by project maintainers.
+## Alcance
 
-## Enforcement
+Este código de conducta aplica en los espacios del proyecto y en espacios públicos cuando una persona representa a Nora o a su comunidad. Representar el proyecto incluye usar un correo oficial, publicar desde una cuenta oficial o actuar como representante designado en un evento en línea o presencial. Quienes mantienen el proyecto pueden precisar ese alcance.
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported by contacting the project team at jan@n8n.io. All
-complaints will be reviewed and investigated and will result in a response that
-is deemed necessary and appropriate to the circumstances. The project team is
-obligated to maintain confidentiality with regard to the reporter of an incident.
-Further details of specific enforcement policies may be posted separately.
+## Aplicación
 
-Project maintainers who do not follow or enforce the Code of Conduct in good
-faith may face temporary or permanent repercussions as determined by other
-members of the project's leadership.
+El comportamiento abusivo, acosador o inaceptable se reporta en el repositorio de Nora, mantenido por bsolutionrd: <https://github.com/bsolutionrd/Nora>. Si el reporte debe quedar en privado, usa el aviso privado de seguridad de GitHub de ese mismo repositorio, descrito en [SECURITY.md](SECURITY.md).
 
-## Attribution
+Todas las quejas se revisan y se investigan, y reciben una respuesta que se considere necesaria y apropiada. Quienes mantienen el proyecto mantienen la confidencialidad de quien reporta. Otras políticas de aplicación pueden publicarse aparte.
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage], version 1.4,
-available at https://www.contributor-covenant.org/version/1/4/code-of-conduct.html
+Quien mantenga el proyecto y no siga o no haga cumplir este código de buena fe puede enfrentar consecuencias temporales o permanentes, decididas por el resto de quienes dirigen el proyecto.
+
+## Atribución
+
+Este código de conducta es una adaptación del [Contributor Covenant][homepage], versión 1.4, disponible en <https://www.contributor-covenant.org/version/1/4/code-of-conduct.html>.
 
 [homepage]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see
-https://www.contributor-covenant.org/faq
+Las preguntas frecuentes sobre este código están en <https://www.contributor-covenant.org/faq>.
