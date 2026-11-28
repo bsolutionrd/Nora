@@ -3275,7 +3275,7 @@ async function startEngine({ database, signal }) {
     cwd: engineRoot,
     env: environment,
     stdio: 'pipe',
-    serviceName: 'Nod engine',
+    serviceName: 'Nora engine',
   });
   engine = child;
   child.on('message', (message) => {
@@ -3543,10 +3543,10 @@ async function importRuntime(parent = setupWindow) {
   if (lifecycle.busy || quitting)
     throw new Error('Espera a que Nora termine su paso actual de configuración.');
   const chosen = await dialog.showOpenDialog(parent, {
-    title: 'Elige el paquete Nod Runtime',
+    title: 'Elige el paquete Nora Runtime',
     buttonLabel: 'Instalar runtime',
     properties: ['openFile'],
-    filters: [{ name: 'Paquete Nod Runtime', extensions: ['gz', 'tgz'] }],
+    filters: [{ name: 'Paquete Nora Runtime', extensions: ['gz', 'tgz'] }],
   });
   if (chosen.canceled || !chosen.filePaths[0] || quitting) return status;
   if (lifecycle.busy) throw new Error('Espera a que Nora termine su paso actual de configuración.');
@@ -3852,7 +3852,7 @@ else {
         origin: () => engineOrigin,
         headers: authenticationHeaders,
         window: () => engineWindow,
-        icon: join(desktopRoot, 'assets/nod-macos.png'),
+        icon: notificationIcon,
       });
       ipcMain.handle('nod:renderer-ready', (event) => {
         const window = isSetup(event)

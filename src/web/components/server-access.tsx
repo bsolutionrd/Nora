@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { apiResponse, responseError } from '../lib/api';
-import { NodGlyph } from './motion';
+import { NoraLogo } from './motion';
 import { Button, Field, Input, Notice } from './ui';
 import { useT } from '../lib/i18n';
 import { t as tNow } from '../lib/i18n';
@@ -46,7 +46,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         onSubmit={(event) => void connect(event)}
       >
         <header className="server-access-header">
-          <NodGlyph size={72} mode="still" />
+          <NoraLogo size={72} mode="still" />
           <h1 id="server-access-title">{t('server.connectTitle')}</h1>
           <p>{t('server.enterToken')}</p>
         </header>
@@ -65,9 +65,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         <Button type="submit" disabled={busy || !key.trim()}>
           {busy ? t('common.connecting') : t('apps.connect')}
         </Button>
-        <p className="server-access-note">
-          {t('server.staysOnServer')}
-        </p>
+        <p className="server-access-note">{t('server.staysOnServer')}</p>
       </form>
     </main>
   );

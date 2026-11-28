@@ -35,8 +35,7 @@
   color: var(--foreground);
 }
 
-.ob-welcome-mark > circle,
-.ob-welcome-mark > .ob-glyph-orbit {
+.ob-welcome-mark > img {
   animation-iteration-count: 2;
 }
 
@@ -73,8 +72,8 @@
     letter-spacing: -1.5px;
   }
   .ob-welcome-mark {
-    width: 44px;
-    height: 44px;
+    width: 44px !important;
+    height: 44px !important;
   }
   .ob-welcome-copy {
     font-size: 20px;

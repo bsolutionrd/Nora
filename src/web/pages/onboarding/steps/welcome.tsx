@@ -1,7 +1,7 @@
 import { useEffect, type CSSProperties } from 'react';
 import { DataSharing } from '../../../components/data-sharing';
 import { LockKeyhole, MousePointerClick, ShieldCheck, Sparkles } from '../../../components/icons';
-import { NodGlyph } from '../../../components/motion';
+import { NoraLogo } from '../../../components/motion';
 import { Button } from '../../../components/ui';
 import { appPages } from '../../../../shared/app-links';
 import { desktopRuntimeAvailable } from '../../../lib/desktop';
@@ -35,9 +35,7 @@ export function Welcome({
     {
       icon: LockKeyhole,
       title: t('onboarding.welcome.runsOn.title', {
-        place: t(
-          local ? 'onboarding.welcome.runsOn.computer' : 'onboarding.welcome.runsOn.server',
-        ),
+        place: t(local ? 'onboarding.welcome.runsOn.computer' : 'onboarding.welcome.runsOn.server'),
       }),
       text: t('onboarding.welcome.runsOn.text'),
     },
@@ -62,7 +60,7 @@ export function Welcome({
     <section className="ob-step ob-welcome">
       <div className="ob-welcome-content">
         <h1 className="ob-welcome-wordmark" aria-label="Nora">
-          <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
+          <NoraLogo size={48} mode="bounce" className="ob-welcome-mark" />
           <span aria-hidden="true">Nora</span>
         </h1>
         <p className="ob-welcome-copy">{t('onboarding.welcome.tagline')}</p>

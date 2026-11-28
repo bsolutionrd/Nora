@@ -53,7 +53,7 @@ import {
 } from '../lib/chat-messages';
 import { formatDayLabel, isSameDay, useDateFormat } from '../lib/date-format';
 import { useT, t as tNow } from '../lib/i18n';
-import { NodGlyph, Rise, prefersReducedMotion } from '../components/motion';
+import { NoraLogo, Rise, prefersReducedMotion } from '../components/motion';
 import { LiveLine } from '../components/live-line';
 import { TaskChip, TaskLine, TaskStackCard } from '../components/task-stack';
 import { recordingSource } from '../lib/recording';
@@ -83,10 +83,8 @@ function verificationFailure(
   status: SubmitMessageResponse['verificationStatus'],
   ambiguous: boolean,
 ) {
-  if (ambiguous)
-    return tNow('chat.verification.multiplePayments');
-  if (status === 'unavailable')
-    return tNow('chat.verification.resultUnconfirmed');
+  if (ambiguous) return tNow('chat.verification.multiplePayments');
+  if (status === 'unavailable') return tNow('chat.verification.resultUnconfirmed');
   return tNow('chat.verification.codeUnconfirmed');
 }
 function scrollBehavior(): ScrollBehavior {
@@ -155,7 +153,7 @@ function Working({
   if (!thinking && !label && !receipt && routed)
     return (
       <div className="thinking">
-        <NodGlyph size={28} mode="thinking" />
+        <NoraLogo size={28} mode="thinking" />
         <div className="working-details">
           <WorkLabel work={routed} mark={false} />
         </div>
@@ -164,7 +162,7 @@ function Working({
   if (!thinking && !label && !receipt && !found) return null;
   return (
     <div className="thinking" hidden={!thinking && !label && !receipt}>
-      <NodGlyph size={28} mode="thinking" />
+      <NoraLogo size={28} mode="thinking" />
       <div className="working-details">
         <div className="working-text">
           <div hidden={!thinking}>
@@ -376,9 +374,7 @@ export function Chat({
     <div className="welcome model-setup">
       <BrandMark />
       <h2>
-        {state.configuration.modelReconnect
-          ? t('chat.reconnectModel')
-          : t('chat.chooseModel')}
+        {state.configuration.modelReconnect ? t('chat.reconnectModel') : t('chat.chooseModel')}
       </h2>
       <Button variant="outline" asChild>
         <a href="/settings/models">{t('chat.openModelSettings')}</a>
@@ -2622,11 +2618,7 @@ export function Chat({
               ))}
               {planning ? (
                 <Working
-                  label={
-                    connected
-                      ? state.planningStep || t('chat.planningIdeas')
-                      : undefined
-                  }
+                  label={connected ? state.planningStep || t('chat.planningIdeas') : undefined}
                 />
               ) : (
                 <Working

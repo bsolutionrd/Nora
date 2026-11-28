@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentProps } from 'react';
 import { ExternalLink } from './icons';
-import { NodGlyph } from './motion';
+import { NoraLogo } from './motion';
 import { ServiceLogo } from './service-logo';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from './ui';
 import { useT } from '../lib/i18n';
@@ -94,7 +94,7 @@ export function AppConnectionDialog({
             <div className="app-connect-heading" role={recovery ? 'alert' : undefined}>
               <div className="app-connect-flow" aria-hidden="true">
                 <span className="app-connect-logo">
-                  <NodGlyph size={40} mode={!outcome && opening ? 'bounce' : 'still'} />
+                  <NoraLogo size={40} mode={!outcome && opening ? 'bounce' : 'still'} />
                 </span>
                 <span className="app-connect-route" data-pending={!outcome || undefined}>
                   <span />

@@ -14,7 +14,7 @@ const orbitRadius = Math.hypot(9, 10);
 const orbitStart = (Math.atan2(-10, 9) * 180) / Math.PI;
 const orbitLength = 2 * Math.PI * orbitRadius;
 
-export function NodGlyph({
+export function NoraLogo({
   size = 32,
   mode = 'idle',
   reaction,
@@ -38,84 +38,53 @@ export function NodGlyph({
     if (prefersReducedMotion()) setPhase(thinking ? 'spin' : 'rest');
     else if (thinking) setPhase((current) => (current === 'rest' ? 'spin' : current));
   }, [thinking]);
-  const circle = (
-    <circle
-      cx="25"
-      cy="6"
-      r="4"
-      className={cn(
-        mode === 'idle' && phase === 'rest' && 'ob-glyph-pulse',
-        orbiting && (waiting ? 'ob-glyph-waiting' : progress < 1 && 'ob-glyph-receiving'),
-      )}
-      fill="var(--brand-pink)"
-    />
-  );
-  const dot = reaction ? (
-    <g key={reaction.count} className="ob-glyph-react" data-reaction={reaction.kind}>
-      {circle}
-    </g>
-  ) : (
-    circle
-  );
   return (
-    <svg
+    <span
       className={cn(
         'ob-glyph',
         mode === 'bounce' && !orbiting && 'ob-glyph-bounce',
+        mode === 'idle' && phase === 'rest' && 'ob-glyph-pulse',
         orbiting && 'ob-glyph-orbiting',
+        orbiting && (waiting ? 'ob-glyph-waiting' : progress < 1 && 'ob-glyph-receiving'),
         className,
       )}
-      viewBox="0 0 32 32"
-      width={size}
-      height={size}
-      fill="none"
+      style={{ width: size, height: size }}
       aria-hidden="true"
     >
       {orbiting && (
-        <>
-          <circle className="ob-glyph-track" cx="16" cy="16" r={orbitRadius} />
+        <svg className="ob-glyph-progress" viewBox="0 0 32 32" aria-hidden="true">
+          <circle className="ob-glyph-track" cx="16" cy="16" r={orbitRadius} fill="none" />
           {progress > 0 && (
             <circle
               className="ob-glyph-trail"
               cx="16"
               cy="16"
               r={orbitRadius}
+              fill="none"
               transform={`rotate(${orbitStart} 16 16)`}
               strokeDasharray={`${orbitLength * progress} ${orbitLength}`}
             />
           )}
-        </>
+        </svg>
       )}
-      <path
-        className="ob-glyph-mark"
-        d="M11 23 V9 L21 23 V9"
-        stroke="currentColor"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <g
-        className="ob-glyph-orbit"
-        data-phase={phase}
-        style={orbiting ? { transform: `rotate(${progress * 360}deg)` } : undefined}
+      <img
+        key={reaction?.count}
+        src="/nora-logo.png"
+        alt=""
+        width={size}
+        height={size}
+        data-phase={phase === 'rest' ? undefined : phase}
+        data-reaction={reaction?.kind}
         onAnimationIteration={(event) => {
-          if (
-            event.target !== event.currentTarget ||
-            event.animationName !== 'ob-spin' ||
-            live.current.thinking
-          )
-            return;
+          if (event.animationName !== 'ob-spin' || live.current.thinking) return;
           if (performance.now() - live.current.since > 600) setPhase('settle');
         }}
         onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget && event.animationName === 'ob-spin-out')
+          if (event.animationName === 'ob-spin-out')
             setPhase(live.current.thinking ? 'spin' : 'rest');
         }}
-      >
-        {dot}
-      </g>
-    </svg>
+      />
+    </span>
   );
 }
 

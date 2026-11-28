@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { NodGlyph } from './motion';
+import { NoraLogo } from './motion';
 import { desktopRuntimeAvailable } from '../lib/desktop';
 import { useT } from '../lib/i18n';
 
@@ -63,7 +63,7 @@ export function SetupProgress({
   return (
     <main className="setup-progress" ref={panel} tabIndex={-1} aria-label={title}>
       <div className="setup-progress-content">
-        <NodGlyph
+        <NoraLogo
           size={112}
           mode={error ? 'still' : 'bounce'}
           progress={fraction}
@@ -101,9 +101,9 @@ export function SetupProgress({
       </div>
       <footer className="setup-progress-footer">
         <p className="setup-progress-note">
-          Your workspace, browser and data stay on {local ? t('setup.thisComputer') : t('setup.yourServer')}. Your
-          chosen AI providers process requests; browsing and connected apps contact external
-          services.
+          Your workspace, browser and data stay on{' '}
+          {local ? t('setup.thisComputer') : t('setup.yourServer')}. Your chosen AI providers
+          process requests; browsing and connected apps contact external services.
         </p>
         {footer}
       </footer>

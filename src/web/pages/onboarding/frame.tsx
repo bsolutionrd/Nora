@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { Bug } from '../../components/icons';
 import { onboardingSteps, type OnboardingStep } from '../../../shared/onboarding';
-import { NodGlyph } from '../../components/motion';
+import { NoraLogo } from '../../components/motion';
 import { Button } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 
@@ -40,8 +40,8 @@ export function OnboardingFrame({
       {!welcome && (
         <header className="ob-header">
           <div className="ob-brand">
-            <NodGlyph mode="still" />
-            <span>Nod</span>
+            <NoraLogo mode="still" />
+            <span>Nora</span>
           </div>
           <div
             className="ob-dots"

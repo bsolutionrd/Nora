@@ -130,11 +130,8 @@ export function ComputerUseSettings() {
               {permissionText[which].hint}
               {mac && data.permissions[which] !== 'granted' && (
                 <>
-                  {
-                    t('settings.computer.macosSteps')
-                  }
-                  {which === 'screen' &&
-                    t('settings.computer.macosRestart')}
+                  {t('settings.computer.macosSteps')}
+                  {which === 'screen' && t('settings.computer.macosRestart')}
                 </>
               )}
             </p>
@@ -146,7 +143,7 @@ export function ComputerUseSettings() {
             title={t('settings.computer.keptOut')}
             hint={t('settings.computer.keptOutHint')}
             items={data.keptOut}
-            removeLabel={(bundle) => `Let Nod use ${bundle} again`}
+            removeLabel={(bundle) => `Let Nora use ${bundle} again`}
             disabled={busy}
             onRemove={(bundle) =>
               void save(() =>

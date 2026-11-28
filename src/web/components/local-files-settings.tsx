@@ -59,7 +59,7 @@ export function LocalFilesSettings() {
         />
       </div>
       <p className="field-hint">
-        Let Nod work with files in your home folder and external drives in work you start. You can
+        Let Nora work with files in your home folder and external drives in work you start. You can
         also turn this on or off in chat.
       </p>
       {!!data.paths.length && (
@@ -67,7 +67,7 @@ export function LocalFilesSettings() {
           title={t('settings.files.keptOut')}
           hint={t('settings.files.keptOutHint')}
           items={data.paths}
-          removeLabel={(folder) => `Let Nod into ${folder} again`}
+          removeLabel={(folder) => `Let Nora into ${folder} again`}
           disabled={busy}
           onRemove={(folder) => void letIn(folder)}
         />

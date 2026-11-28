@@ -106,8 +106,8 @@
 }
 @media (max-width: 600px) {
   .setup-progress-mark {
-    width: 96px;
-    height: 96px;
+    width: 96px !important;
+    height: 96px !important;
   }
   .setup-progress-message h1 {
     font-size: 22px;

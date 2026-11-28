@@ -774,7 +774,11 @@ function CopyValueButton({ value, label }: { value: string; label: string }) {
       data-copy-state={state === 'idle' ? undefined : state}
       aria-label={statusText}
       title={
-        state === 'copied' ? 'Copied' : state === 'failed' ? t('present.copyFailed') : `Copy ${label}`
+        state === 'copied'
+          ? 'Copied'
+          : state === 'failed'
+            ? t('present.copyFailed')
+            : `Copy ${label}`
       }
       onClick={() => copy(value)}
     >
@@ -850,7 +854,9 @@ function FactReference({ reference }: { reference: NonNullable<Visual<'facts'>['
           </>
         ) : state === 'failed' ? (
           <>
-            <Copy size={13} aria-hidden="true" />{t('present.copyFailed')}</>
+            <Copy size={13} aria-hidden="true" />
+            {t('present.copyFailed')}
+          </>
         ) : (
           <>
             <Copy size={13} aria-hidden="true" />
@@ -868,7 +874,7 @@ export function FactAction({ action }: { action?: Visual<'facts'>['action'] }) {
   if (appPath) {
     const pageName = Object.hasOwn(appPages, appPath)
       ? appPages[appPath as keyof typeof appPages]
-      : 'Nod';
+      : 'Nora';
     return (
       <div className="card-band card-action-bar">
         <a className="button button-outline button-sm card-action-link" href={appPath}>
@@ -1020,7 +1026,6 @@ export function Compare({ visual }: { visual: Visual<'compare'> }) {
     </>
   );
 }
-
 
 export function Draft({ visual }: { visual: Visual<'draft'> }) {
   const t = useT();

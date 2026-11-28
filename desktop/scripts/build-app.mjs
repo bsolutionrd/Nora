@@ -114,6 +114,10 @@ if (full) {
       throw new Error('The companion runtime archive failed its integrity check.');
   }
 }
+await run(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build'], {
+  cwd: root,
+  maxBuffer: 16 * 1024 ** 2,
+});
 for (const path of [
   'node_modules/tsx/dist/esm/api/index.mjs',
   'dist/web/index.html',
@@ -168,7 +172,7 @@ for (const size of [16, 32, 64, 128, 256, 512, 1024]) {
     '-z',
     String(size),
     String(size),
-    join(desktop, 'assets', 'nod-macos.png'),
+    join(root, 'public', 'nora-logo.png'),
     '--out',
     join(iconset, filename),
   ]);
@@ -194,7 +198,7 @@ const paths = await packager({
   extendInfo: {
     LSMinimumSystemVersion: minimumSystemVersion,
     ElectronSquirrelPreventDowngrades: true,
-    NSMicrophoneUsageDescription: 'Nod uses your microphone when you record a voice message.',
+    NSMicrophoneUsageDescription: 'Nora uses your microphone when you record a voice message.',
   },
 });
 const application = join(paths[0], `${configuration.productName}.app`);

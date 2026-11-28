@@ -498,8 +498,8 @@ test('quit fences engine start and closes the engine, then the computer, then th
     let started;
     if (scenario === 'running') await lifecycle.start();
     else if (scenario === 'database opening')
-      started = assert.rejects(lifecycle.start(), /Nod is closing/);
-    else started = assert.rejects(lifecycle.warmup(), /Nod is closing/);
+      started = assert.rejects(lifecycle.start(), /Nora is closing/);
+    else started = assert.rejects(lifecycle.warmup(), /Nora is closing/);
     await new Promise(setImmediate);
     const closing = lifecycle.close();
     assert.equal(closing, lifecycle.close());
@@ -525,7 +525,7 @@ test('quit fences engine start and closes the engine, then the computer, then th
         ],
       }[scenario],
     );
-    assert.throws(() => lifecycle.start(), /Nod is closing/);
+    assert.throws(() => lifecycle.start(), /Nora is closing/);
   }
 });
 
@@ -1864,7 +1864,7 @@ test('a first Windows setup without disk space offers another folder and retries
     const event = { sender: window.webContents, senderFrame: window.webContents.mainFrame };
     const choose = f.handlers.get('nod:runtime:choose-folder');
     chosen = join(f.profileRoot, 'synthetic-inside');
-    await assert.rejects(choose(event), /outside Nod/);
+    await assert.rejects(choose(event), /outside Nora/);
     assert.equal(await f.storage.store.computerDirectory(), undefined);
     assert.equal(attempts, 1);
     chosen = join(dirname(f.profileRoot), 'synthetic-other-drive');
@@ -3765,7 +3765,7 @@ test('quit removes temporary files and stops downloads before the updater can qu
     });
 });
 
-test('a normal Windows quit installs a ready update after cleanup and leaves Nod closed', async (t) => {
+test('a normal Windows quit installs a ready update after cleanup and leaves Nora closed', async (t) => {
   for (const install of [false, true]) {
     const events = [];
     const candidate = { version: '0.10.0' };
@@ -3810,7 +3810,7 @@ test('quit requests install once, skip installer conflicts, and still close afte
         assert.match(options.detail, /Synthetic PowerShell launch failure/);
         assert.deepEqual(Array.from(options.buttons), [
           'Retry installation',
-          'Download Nod',
+          'Download Nora',
           'Quit without updating',
         ]);
         return { response: 2 };
@@ -3839,7 +3839,7 @@ test('quit requests install once, skip installer conflicts, and still close afte
   }
 });
 
-test('an update restart keeps Nod on screen and reopens it as it was', async (t) => {
+test('an update restart keeps Nora on screen and reopens it as it was', async (t) => {
   for (const scenario of ['open', 'minimized', 'setup', 'closed', 'offscreen', 'short-display'])
     await t.test(scenario, async (t) => {
       let shown;
@@ -4700,7 +4700,7 @@ test('a crashed engine restarts by itself with backoff and repeated crashes wait
   assert.equal(f.children.length, 5);
 });
 
-test('the engine token waits for the engine Nod started to report its port', async (t) => {
+test('the engine token waits for the engine Nora started to report its port', async (t) => {
   const requests = [];
   const f = await runningDesktop(
     t,
@@ -5087,13 +5087,13 @@ test('the computer stays awake for an upcoming run or phone channel only on powe
 });
 
 test(
-  'Windows keep-awake helper holds a system power request until Nod releases it',
+  'Windows keep-awake helper holds a system power request until Nora releases it',
   { skip: process.platform !== 'win32' },
   async () => {
     const { createSystemAwake } = await import('../main/system-awake.mjs');
     const failures = [];
     const helper = createSystemAwake({ onFailure: (reason) => failures.push(reason) });
-    const reason = 'Nod is keeping this computer awake for its work and schedules';
+    const reason = 'Nora is keeping this computer awake for its work and schedules';
     const listed = async () => {
       const { stdout } = await promisify(execFile)('powercfg.exe', ['/requests']);
       const system = /SYSTEM:\r?\n([\s\S]*?)(?:\r?\n\r?\n|$)/.exec(stdout)?.[1] ?? '';
@@ -5119,7 +5119,7 @@ test(
   },
 );
 
-test('closing the app leaves Nod on and turning it off names what stops first', async (t) => {
+test('closing the app leaves Nora on and turning it off names what stops first', async (t) => {
   const prompts = [];
   let answer = 1;
   let upcoming = { running: [], next: null, channels: [] };
@@ -5173,7 +5173,7 @@ test('closing the app leaves Nod on and turning it off names what stops first', 
   assert.equal(f.children[0].killed, true);
 });
 
-test('a login launch starts a set-up Nod without a window and a second login launch stays hidden', async (t) => {
+test('a login launch starts a set-up Nora without a window and a second login launch stays hidden', async (t) => {
   for (const argv of [[], ['--background']]) {
     const f = await runningDesktop(t, async () => Response.json({ ok: true }), {
       platform: 'win32',
@@ -5196,7 +5196,7 @@ test('a login launch starts a set-up Nod without a window and a second login lau
   }
 });
 
-test('a ready update installs by itself only when Nod is idle, closed and no run is due soon', async (t) => {
+test('a ready update installs by itself only when Nora is idle, closed and no run is due soon', async (t) => {
   const installs = [];
   let upcoming = {
     running: [{ source: 'schedule', visible: false, task: false }],
@@ -5823,7 +5823,7 @@ commonName = supplied
       '-days',
       '1',
       '-subj',
-      `/CN=Nod test ${name}`,
+      `/CN=Nora test ${name}`,
       '-config',
       'ca.cnf',
       '-extensions',
@@ -5838,7 +5838,7 @@ commonName = supplied
     '-out',
     'server.csr',
     '-subj',
-    '/CN=Nod test server',
+    '/CN=Nora test server',
     '-config',
     'ca.cnf',
   );
@@ -5975,7 +5975,7 @@ commonName = supplied
     '-days',
     '1',
     '-subj',
-    '/CN=Nod test root',
+    '/CN=Nora test root',
     '-config',
     'ca.cnf',
     '-addext',
@@ -5993,7 +5993,7 @@ commonName = supplied
       '-out',
       `${name}.csr`,
       '-subj',
-      `/CN=Nod test ${name}`,
+      `/CN=Nora test ${name}`,
       '-config',
       'ca.cnf',
     );
@@ -7679,7 +7679,7 @@ test('disposing a Flatpak updater rejects a stalled connection attempt instead o
   const checking = updater.check();
   await new Promise(setImmediate);
   await updater.dispose();
-  await assert.rejects(checking, /Nod is closing/);
+  await assert.rejects(checking, /Nora is closing/);
 });
 
 test('a Flatpak update that finds nothing to install succeeds only when the deployed commit already matches the candidate', async () => {
@@ -8019,7 +8019,7 @@ test('background update readiness respects notification permission and quiet tim
       },
       currentVersion: '0.1.0',
       prepareRuntime: async () => {},
-      restart: async () => assert.fail('Background readiness cannot restart Nod.'),
+      restart: async () => assert.fail('Background readiness cannot restart Nora.'),
     });
     t.after(() => updater.dispose());
     const prompts = [];
@@ -8066,7 +8066,7 @@ test('background and manual checks still discover releases when an older update 
     currentVersion: '0.3.7',
     source: { latest: async () => ({ version: latest }) },
     prepareRuntime: async (candidate) => prepared.push(candidate.version),
-    restart: async () => assert.fail('Checking cannot restart Nod without a choice.'),
+    restart: async () => assert.fail('Checking cannot restart Nora without a choice.'),
   });
   t.after(() => updater.dispose());
   let prompts = 0;
@@ -8582,7 +8582,7 @@ test('ShipIt waiting promotes a confirmed request and checks current work after 
       installerRunning: async () => active,
       quitAndInstall: () => installs++,
       prompt: (options) => {
-        assert.equal(options.message, 'Nod is still working.');
+        assert.equal(options.message, 'Nora is still working.');
         events.push('work question');
         return { response: 1 };
       },
@@ -8727,7 +8727,7 @@ test('ShipIt waiting preserves staged restart intent through later state changes
           installerRunning: async () => active,
           quitAndInstall: () => installs++,
           prompt: (options) => {
-            assert.equal(options.message, 'Nod is still working.');
+            assert.equal(options.message, 'Nora is still working.');
             events.push('work question');
             return { response: 1 };
           },
@@ -8979,7 +8979,7 @@ test('a staged desktop update refreshes to a newer release without downloading t
     },
     native,
     prepareRuntime: async (candidate) => prepared.push(candidate.version),
-    restart: async () => assert.fail('Checking cannot restart Nod.'),
+    restart: async () => assert.fail('Checking cannot restart Nora.'),
   });
   t.after(() => updater.dispose());
   assert.equal((await updater.check()).version, '0.3.9');
@@ -9052,7 +9052,7 @@ test('replacing a Windows installer invalidates readiness if preparation fails',
     prepareRuntime: async () => {
       if (latest === '0.4.1') throw new Error('Synthetic installer replacement failure');
     },
-    restart: async () => assert.fail('An unverified installer cannot restart Nod.'),
+    restart: async () => assert.fail('An unverified installer cannot restart Nora.'),
   });
   t.after(() => updater.dispose());
   await updater.check();
@@ -9465,7 +9465,7 @@ test('Windows downloads stage the verified installer and fetch the runtime pack 
       fetch: request,
       unsigned: async (files) => (checked.push(...files), files),
     }),
-    { message: 'The Nod update is not signed by n8n GmbH.' },
+    { message: 'The Nora update is not signed by n8n GmbH.' },
   );
   assert.deepEqual(checked, [join(directory, '0.2.0', 'nod-Setup-x64.exe')]);
   await assert.rejects(stat(join(directory, candidate.version, candidate.installer.file)), {
@@ -9494,7 +9494,7 @@ test('Windows downloads stage the verified installer and fetch the runtime pack 
   );
 });
 
-test('Intel updates use their own app assets and an official Nod runtime release', async () => {
+test('Intel updates use their own app assets and an official Nora runtime release', async () => {
   const f = updateReleaseFixture('https://updates.example.invalid/nod-desktop', 'x64');
   const candidate = await f.source.latest('0.1.0');
   assert.equal(candidate.runtime.platform, 'darwin-x64');
@@ -10118,14 +10118,14 @@ test('a failed browser open keeps an explicit retry and lets a stopped app quit'
         exits++;
       },
       prompt: (options) => {
-        if (options.message === 'Nod could not open the download page.') {
+        if (options.message === 'Nora could not open the download page.') {
           openingPrompts++;
           assert.match(options.detail, /EACCES/);
           assert.match(
             options.detail,
             /https:\/\/nod\.n8n\.io\/docs\/get-started\/install-desktop\//,
           );
-          assert.equal(options.buttons[1], stopped ? 'Quit Nod' : 'Not now');
+          assert.equal(options.buttons[1], stopped ? 'Quit Nora' : 'Not now');
           return { response: openingPrompts === 1 ? 0 : 1 };
         }
         return { response: 1 };
@@ -10234,7 +10234,7 @@ test('the update notice shows failure recovery and keeps newer status after a la
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.match(document.body.textContent, /failure has changed/);
   view.flushSync(() => listener({ ...failed, failure: { ...failed.failure, dismissed: true } }));
-  assert.match(document.body.textContent, /Nod 0.5.1 is ready/);
+  assert.match(document.body.textContent, /Nora 0.5.1 is ready/);
   assert.equal(document.body.textContent.includes('failure has changed'), false);
   view.flushSync(() => listener({ phase: 'ready', checking: false, readyVersion: '0.5.2' }));
   assert.equal(document.body.textContent.includes('failure has changed'), false);
@@ -10242,9 +10242,9 @@ test('the update notice shows failure recovery and keeps newer status after a la
   view.flushSync(() => button('Dismiss').click());
   assert.deepEqual(dismissals, [2]);
   view.flushSync(() => listener({ ...failed, failure: { ...failed.failure, dismissed: true } }));
-  assert.match(document.body.textContent, /Nod 0.5.1 is ready/);
+  assert.match(document.body.textContent, /Nora 0.5.1 is ready/);
   view.flushSync(() => listener({ phase: 'ready', checking: false, readyVersion: '0.5.2' }));
-  assert.match(document.body.textContent, /Nod 0.5.2 is ready/);
+  assert.match(document.body.textContent, /Nora 0.5.2 is ready/);
   assert.equal(document.body.textContent.includes('failure has changed'), false);
   assert.equal(button('Restart to update').disabled, false);
   view.flushSync(() => button('Later').click());
@@ -10661,7 +10661,7 @@ process.stdout.write(JSON.stringify(answer));
     show: (state) =>
       events.push(state.background ? 'background' : state.waiting ? 'waiting' : 'shown'),
     hide: () => events.push('hidden'),
-    focusSelf: () => events.push('focus Nod'),
+    focusSelf: () => events.push('focus Nora'),
     clipboard: {
       save: () => clipboard,
       write: (text) => {
@@ -11711,7 +11711,7 @@ test('computer use checks the window before its first input of a typing step, no
   assert.ok(!(await changed.calls()).some((call) => /^(focus|click|type) /.test(call)));
 });
 
-test('computer use shows Nod working in an app during background steps, then hides it', async (t) => {
+test('computer use shows Nora working in an app during background steps, then hides it', async (t) => {
   const desktop = await fakeDesktop(t, { 'list-windows': mailWindow });
   await desktop.helper.request({
     op: 'press',
@@ -12776,7 +12776,7 @@ test('startup report facts survive retry and disk failure without keeping diagno
   const f = await runningDesktop(t, async () => assert.fail('The failed engine is not needed.'), {
     initialState: 'idle',
     packaged: true,
-    resourcesPath: '/Applications/Synthetic Owner/Nod.app/Contents/Resources',
+    resourcesPath: '/Applications/Synthetic Owner/Nora.app/Contents/Resources',
     allowStart: true,
     openDatabase: async () => {
       attempts++;
@@ -13001,7 +13001,7 @@ test('startup status masks overlapping credentials and private roots in one pass
   const short = 'k7X';
   const secret = short + '-synthetic-private-tail';
   const literalSecret = String.raw`synthetic+(private)[value]\key`;
-  const resourcesPath = '/Applications/Synthetic Private Owner/Nod.app/Contents/Resources';
+  const resourcesPath = '/Applications/Synthetic Private Owner/Nora.app/Contents/Resources';
   const engineRoot = join(resourcesPath, 'engine');
   const calls = [];
   const f = await runningDesktop(t, async () => assert.fail('The engine must not start.'), {
