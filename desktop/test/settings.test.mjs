@@ -2083,15 +2083,17 @@ test('local selection shows startup progress and hands off to app onboarding bef
       assert.equal(choices.length, 0);
       await settle(() => warmups === 1);
       if (scenario === 'remote') {
-        page.window.document.querySelector('.server-entry').click();
-        await settle(() => connections === 1);
+        assert.equal(page.window.document.querySelector('.server-entry'), null);
+        assert.equal(connections, 0);
         assert.equal(calls.length, 0);
         assert.equal(choices.length, 0);
         return;
       }
-      [...page.window.document.querySelectorAll('[data-step="welcome"] button')]
-        .find((button) => button.textContent === 'Get started')
-        .click();
+      const start = [...page.window.document.querySelectorAll('[data-step="welcome"] button')].find(
+        (button) => button.textContent === 'Get started' || button.textContent === 'Empezar',
+      );
+      assert.ok(start);
+      start.click();
       await settle(() => choices.length >= 1 && calls.length >= 1);
       assert.deepEqual(JSON.parse(JSON.stringify(choices[0])), {
         usageData: true,
@@ -6131,8 +6133,9 @@ test('remote setup remains visible and navigable while the encrypted server toke
     await settle(() => startupWindow.isVisible());
     assert.ok(startup.window.document.querySelector('[role="status"]'));
     assert.equal(startup.window.document.querySelector('.ob-welcome'), null);
+    assert.equal(startup.window.document.querySelector('.server-entry'), null);
     assert.equal(f.status().unlockingKeys, true);
-    startup.window.document.querySelector('.server-entry').click();
+    void startup.window.nodDesktop.openConnectionSettings();
     await settle(() => f.windows.length === 2);
     const connectionWindow = f.windows.at(-1);
     const connection = mount(connectionWindow);
@@ -6766,46 +6769,10 @@ test('native onboarding replay keeps server recovery reachable without restartin
           }),
         );
       }
-      document.querySelector('.setup-entry-actions button:last-child').click();
-      await settle(() => f.windows.at(-1) !== entry);
-      let server = f.windows.at(-1);
-      let connection = mount(server);
-      await settle(
-        () =>
-          server.isVisible() &&
-          connection.querySelector('button[type="submit"]')?.disabled === false,
-      );
-      assert.equal(entry.isDestroyed(), true);
-      assert.equal(connection.querySelector('#server-address').value, remote ? origin : '');
-      assert.equal(connection.querySelector('#server-token').value, '');
-      assert.equal(connection.querySelectorAll('.server-actions button').length, remote ? 2 : 1);
-      assert.throws(() => f.handlers.get('nod:onboarding:continue')(eventFor(server)));
-      f.replayOnboarding();
-      await settle(() => f.windows.at(-1) !== server);
-      assert.equal(server.isDestroyed(), true);
-      const replayed = f.windows.at(-1);
-      assert.equal(replayed.query.onboarding, 'true');
-      const replayedDocument = mount(replayed);
-      await settle(
-        () =>
-          replayed.isVisible() &&
-          replayedDocument.querySelector('.setup-entry-actions button:last-child'),
-      );
-      replayedDocument.querySelector('.setup-entry-actions button:last-child').click();
-      await settle(() => f.windows.at(-1) !== replayed);
-      server = f.windows.at(-1);
-      connection = mount(server);
-      await settle(() => server.isVisible() && connection.querySelector('.server-actions button'));
-      connection.querySelector('.server-actions button').click();
-      await settle(() => f.windows.at(-1) !== server);
-      const returned = f.windows.at(-1);
-      assert.equal(returned.query.onboarding, 'true');
-      const returnedDocument = mount(returned);
-      await settle(
-        () => returned.isVisible() && returnedDocument.querySelector('.setup-entry-actions button'),
-      );
-      returnedDocument.querySelector('.setup-entry-actions button').click();
-      await settle(() => returned.isDestroyed());
+      assert.equal(document.querySelector('#server-address'), null);
+      assert.equal(document.querySelectorAll('.setup-entry-actions button').length, 1);
+      document.querySelector('.setup-entry-actions button').click();
+      await settle(() => entry.isDestroyed());
       assert.equal(chat.url, origin);
       assert.equal(chat.isFocused(), true);
       f.replayOnboarding();

@@ -17,7 +17,7 @@ export const desktopAccess = desktopMode
   : undefined;
 if (
   desktopAccess &&
-  (host !== '127.0.0.1' ||
+  (!['127.0.0.1', '0.0.0.0'].includes(host) ||
     publicOrigin !== `http://127.0.0.1:${port}` ||
     !/^[A-Za-z0-9_-]{43,}$/.test(desktopAccess.token) ||
     !isAbsolute(process.env.NOD_DATA_ROOT || '') ||

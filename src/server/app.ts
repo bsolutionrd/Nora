@@ -52,6 +52,7 @@ import { VaultError } from './vault.ts';
 import { loopbackHost } from '../shared/loopback.ts';
 import { isMessageReaction } from '../shared/emoji.ts';
 import { accessKey, registerLocalAccess } from './access.ts';
+import { lanHosts, lanIPv4Addresses } from './lan.ts';
 import { logFailure, withFailureLog, type FailureLogSink } from './failure-log.ts';
 import { fileBytes } from '../shared/files.ts';
 import { BrowserActionError, type BrowserViewFrame, type Computer } from '../ports/computer.ts';
@@ -343,11 +344,18 @@ export async function createApp(dependencies: AppDependencies = {}) {
   app.addHook('preClose', async () => {
     for (const stream of streams) stream.end();
   });
+  const lanAddresses = desktopAccess ? lanIPv4Addresses() : [];
   registerLocalAccess(
     app,
     port,
     desktopAccess
-      ? { key: desktopAccess.token, desktop: true }
+      ? {
+          key: desktopAccess.token,
+          desktop: true,
+          ...(lanAddresses.length
+            ? { lanKey: await accessKey(dataRoot), lanHosts: lanHosts(port, lanAddresses) }
+            : {}),
+        }
       : {
           key: authToken ?? (await accessKey(dataRoot)),
           origin: accessOrigin,

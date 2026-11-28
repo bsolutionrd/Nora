@@ -29,6 +29,7 @@ import { IntegrationConnectionError } from '../src/ports/integrations.ts';
 import { telegramText, whatsappText } from '../src/providers/chat-sdk/format.ts';
 import { createAnalytics, snapshotAnalytics } from '../src/server/analytics.ts';
 import { accessCookie, accessKey, registerLocalAccess } from '../src/server/access.ts';
+import { isPrivateLanAddress } from '../src/server/lan.ts';
 import { appConfirmation } from '../src/ports/agent.ts';
 import type {
   ApprovalDescription,
@@ -1170,6 +1171,58 @@ test('Gmail draft target requires the bound draft and its current message', () =
       'synthetic-draft',
     ),
     undefined,
+  );
+});
+
+test('a phone on the private LAN can be told apart from a public peer spoofing that host', async (t) => {
+  for (const address of [
+    '10.1.2.3',
+    '192.168.1.20',
+    '172.16.0.4',
+    '169.254.1.1',
+    '::ffff:192.168.0.8',
+  ])
+    assert.equal(isPrivateLanAddress(address), true);
+  for (const address of [
+    '127.0.0.1',
+    '::1',
+    '8.8.8.8',
+    '192.0.2.1',
+    '172.32.0.1',
+    'nora.local',
+    '',
+  ])
+    assert.equal(isPrivateLanAddress(address), false);
+  const app = Fastify();
+  t.after(() => app.close());
+  const desktopKey = 'a'.repeat(43);
+  const ownerKey = 'b'.repeat(43);
+  registerLocalAccess(app, 4310, {
+    key: desktopKey,
+    desktop: true,
+    lanKey: ownerKey,
+    lanHosts: ['192.168.1.10:4310'],
+  });
+  app.get('/api/fixture', async () => ({ ok: true }));
+  assert.equal(
+    (
+      await app.inject({
+        method: 'GET',
+        url: '/api/fixture',
+        headers: { host: '192.168.1.10:4310', cookie: `${accessCookie(4310)}=${ownerKey}` },
+      })
+    ).statusCode,
+    403,
+  );
+  assert.equal(
+    (
+      await app.inject({
+        method: 'GET',
+        url: '/api/fixture',
+        headers: { host: '127.0.0.1:4310', 'x-nod-desktop-token': desktopKey },
+      })
+    ).statusCode,
+    200,
   );
 });
 

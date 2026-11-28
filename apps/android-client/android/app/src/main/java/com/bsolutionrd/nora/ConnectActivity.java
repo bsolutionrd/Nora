@@ -1,6 +1,9 @@
 package com.bsolutionrd.nora;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,6 +30,8 @@ public class ConnectActivity extends AppCompatActivity {
     private Button connect;
     private Button forget;
     private Future<?> check;
+    private ServerDiscovery discovery;
+    private boolean searching;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,14 +63,67 @@ public class ConnectActivity extends AppCompatActivity {
             showError(null);
         });
 
-        if (saved != null && ServerConnection.autoConnect(this)) connect();
+        if (
+            Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED
+        )
+            requestPermissions(new String[] { Manifest.permission.NEARBY_WIFI_DEVICES }, 1);
+        else beginSearch();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 1) beginSearch();
     }
 
     @Override
     protected void onDestroy() {
+        if (discovery != null) discovery.stop();
         cancel();
         executor.shutdownNow();
         super.onDestroy();
+    }
+
+    private void beginSearch() {
+        if (searching || isDestroyed()) return;
+        searching = true;
+        String saved = ServerConnection.autoConnect(this) ? ServerConnection.savedServerURL(this) : null;
+        discovery = new ServerDiscovery();
+        discovery.start(this, saved, new ServerDiscovery.Listener() {
+            @Override
+            public void onFound(String serverURL) {
+                main.post(() -> openFound(serverURL));
+            }
+
+            @Override
+            public void onGiveUp() {
+                main.post(() -> showManual());
+            }
+        });
+    }
+
+    private void showManual() {
+        if (isDestroyed()) return;
+        if (discovery != null) discovery.stop();
+        findViewById(R.id.connect_search).setVisibility(View.GONE);
+        findViewById(R.id.connect_manual).setVisibility(View.VISIBLE);
+    }
+
+    private void openFound(String serverURL) {
+        if (isDestroyed()) return;
+        String key = accessKey.getText().toString().trim();
+        if (key.isEmpty()) {
+            String savedKey = ServerConnection.savedAccessKey(this);
+            key = savedKey == null ? "" : savedKey;
+        }
+        if (!key.isEmpty() && !ServerConnection.isValidAccessKey(key)) key = "";
+        String access = key.isEmpty() ? null : key;
+        ServerConnection.save(this, serverURL, access, true);
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra(ServerConnection.EXTRA_URL, ServerConnection.loadURL(serverURL, access));
+        startActivity(intent);
+        finish();
     }
 
     private void connect() {

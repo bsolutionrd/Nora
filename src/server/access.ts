@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { chmod, link, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { isPrivateLanAddress } from './lan.ts';
 
 const token = /^[A-Za-z0-9_-]{43}$/;
 
@@ -32,33 +33,51 @@ export const accessCookie = (port: number) => `nod-access-${port}`;
 export function registerLocalAccess(
   app: FastifyInstance,
   port: number,
-  access: { key: string; desktop?: boolean; origin?: string; bearer?: boolean },
+  access: {
+    key: string;
+    desktop?: boolean;
+    origin?: string;
+    bearer?: boolean;
+    lanKey?: string;
+    lanHosts?: string[];
+  },
 ) {
   const desktop = access.desktop === true;
   const origin = access.origin ? new URL(access.origin) : undefined;
+  const lanHosts = new Set(
+    (access.lanHosts ?? []).filter((host) => host === new URL(`http://${host}`).host),
+  );
   const hosts = new Set(
     desktop
-      ? [`127.0.0.1:${port}`]
+      ? [`127.0.0.1:${port}`, ...lanHosts]
       : origin
         ? [origin.host]
         : ['localhost', '127.0.0.1', '[::1]'].map((name) => new URL(`http://${name}:${port}`).host),
   );
   const expected = Buffer.from(access.key);
+  const lanKey =
+    access.lanKey && token.test(access.lanKey) ? Buffer.from(access.lanKey) : undefined;
   const cookie = accessCookie(port);
-  const matches = (value: unknown) => {
+  const matches = (value: unknown, expectedKey: Buffer) => {
     const actual = typeof value === 'string' ? Buffer.from(value) : undefined;
-    return !!actual && actual.length === expected.length && timingSafeEqual(actual, expected);
+    return !!actual && actual.length === expectedKey.length && timingSafeEqual(actual, expectedKey);
   };
+  const cookieValue = (request: FastifyRequest) =>
+    request.headers.cookie
+      ?.split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${cookie}=`))
+      ?.slice(cookie.length + 1);
   const presented = (request: FastifyRequest) =>
-    desktop
-      ? request.headers['x-nod-desktop-token']
-      : access.bearer && request.headers.authorization !== undefined
-        ? /^Bearer ([^\s]+)$/i.exec(request.headers.authorization)?.[1]
-        : request.headers.cookie
-            ?.split(';')
-            .map((part) => part.trim())
-            .find((part) => part.startsWith(`${cookie}=`))
-            ?.slice(cookie.length + 1);
+    desktop && lanHosts.has(request.headers.host || '')
+      ? cookieValue(request)
+      : desktop
+        ? request.headers['x-nod-desktop-token']
+        : access.bearer && request.headers.authorization !== undefined
+          ? /^Bearer ([^\s]+)$/i.exec(request.headers.authorization)?.[1]
+          : cookieValue(request);
+  const expectedKey = (request: FastifyRequest) =>
+    desktop && lanKey && lanHosts.has(request.headers.host || '') ? lanKey : expected;
   const pages = new Set([
     '/',
     '/tasks',
@@ -83,9 +102,12 @@ export function registerLocalAccess(
       .header('X-Content-Type-Options', 'nosniff')
       .header('Referrer-Policy', 'no-referrer')
       .header('Cache-Control', 'no-store')
-      .header('Content-Security-Policy', "frame-ancestors 'none'");
+      .header('Content-Security-Policy', "frame-ancestors 'none'")
+      .header('X-Nora-Local', '1');
     const path = request.url.split('?')[0];
-    if (!hosts.has(request.headers.host || ''))
+    const host = request.headers.host || '';
+    const peer = (request.socket.remoteAddress || '').replace(/^::ffff:/, '');
+    if (!hosts.has(host) || (lanHosts.has(host) && !isPrivateLanAddress(peer)))
       return reply.code(403).send({ error: 'This host is not permitted.' });
     if (
       !desktop &&
@@ -107,7 +129,9 @@ export function registerLocalAccess(
           : requested.protocol !== 'http:' ||
             request.headers.origin !== requested.origin ||
             !hosts.has(requested.host)) ||
-        (desktop && request.headers.origin !== `http://127.0.0.1:${port}`)
+        (desktop &&
+          request.headers.origin !== `http://127.0.0.1:${port}` &&
+          !lanHosts.has(requested.host))
       )
         return reply.code(403).send({ error: 'This origin is not permitted.' });
     }
@@ -129,7 +153,7 @@ export function registerLocalAccess(
     const open =
       appCallback ||
       connectionBridge ||
-      (!desktop &&
+      ((!desktop || lanHosts.has(request.headers.host || '')) &&
         ((request.method === 'POST' && path === '/api/access') ||
           (request.method === 'GET' && path === '/api/privacy')));
     if (
@@ -137,14 +161,15 @@ export function registerLocalAccess(
       (path === '/api' ||
         path.startsWith('/api/') ||
         request.routeOptions.url?.startsWith('/api/')) &&
-      !matches(presented(request))
+      !matches(presented(request), expectedKey(request))
     )
       return reply.code(401).send({
-        error: desktop
-          ? 'Open Nod in the desktop app.'
-          : access.bearer
-            ? 'Enter your server authentication token.'
-            : 'Open Nod from the link in your terminal.',
+        error:
+          desktop && !lanHosts.has(request.headers.host || '')
+            ? 'Open Nod in the desktop app.'
+            : access.bearer
+              ? 'Enter your server authentication token.'
+              : 'Open Nod from the link in your terminal.',
       });
     if (
       request.headers['sec-fetch-site'] === 'cross-site' &&
@@ -159,14 +184,16 @@ export function registerLocalAccess(
     )
       return reply.code(403).send({ error: 'Cross-site requests are not permitted.' });
   });
-  if (!desktop)
+  if (!desktop || lanKey)
     app.post('/api/access', { bodyLimit: 4096 }, async (request, reply) => {
-      if (!matches((request.body as { key?: unknown } | undefined)?.key))
+      const key = lanKey ?? expected;
+      if (!matches((request.body as { key?: unknown } | undefined)?.key, key))
         return reply.code(401).send({ error: 'This link is no longer valid.' });
+      const cookieKey = lanKey ? access.lanKey : access.key;
       return reply
         .header(
           'Set-Cookie',
-          `${cookie}=${access.key}; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000${origin?.protocol === 'https:' ? '; Secure' : ''}`,
+          `${cookie}=${cookieKey}; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000${origin?.protocol === 'https:' ? '; Secure' : ''}`,
         )
         .code(204)
         .send();

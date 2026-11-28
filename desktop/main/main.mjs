@@ -3207,7 +3207,7 @@ async function startEngine({ database, signal }) {
     throw new Error(
       'Nora no pudo abrir la configuración. Vuelve a abrir la ventana e inténtalo de nuevo.',
     );
-  const port = await availablePort(resumePort).catch(() => availablePort());
+  const port = await availablePort(resumePort || 4310).catch(() => availablePort());
   if (quitting || signal.aborted) throw new Error('Nora se está cerrando.');
   engineBound = false;
   authToken = randomBytes(32).toString('base64url');
@@ -3245,7 +3245,7 @@ async function startEngine({ database, signal }) {
     NODE_ENV: 'production',
     PORT: String(port),
     NOD_DESKTOP: 'true',
-    NOD_HOST: '127.0.0.1',
+    NOD_HOST: '0.0.0.0',
     NOD_APP_VERSION: app.getVersion(),
     ...(build.appRelease ? { NOD_APP_RELEASE: build.appRelease } : {}),
     ...(build.appModified === null ? {} : { NOD_APP_MODIFIED: String(build.appModified) }),

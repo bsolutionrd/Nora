@@ -12,11 +12,13 @@ escritorio carga `http://127.0.0.1:<puerto>` y que `apps/ios-client`.
 ## Cómo se conecta
 
 La primera pantalla es nativa (fondo `#0C0C0C`, coral `#FF7950`, logo
-`public/nora-logo.png`): pide la dirección del servidor y, opcional, la
-clave de acceso. Antes de entrar hace una comprobación con `HttpURLConnection`
-(GET a la dirección, 8 s): si el servidor responde, guarda la dirección y
-carga la web en el WebView de Capacitor; si no responde, muestra el motivo
-exacto y no entra.
+`public/nora-logo.png` a 64dp). Al abrir busca sola el servidor de la Mac
+en la misma Wi-Fi: primero el último servidor que funcionó, luego el
+anuncio mDNS `_nora._tcp` y, si hace falta, el puerto 4310 de la red
+local. Si lo encuentra, entra sin pedir una dirección. Solo si pasan unos
+segundos sin servidor muestra la pantalla manual, con el aviso de encender
+Nora en la Mac y en la misma Wi-Fi. La comprobación sigue siendo un GET
+con `HttpURLConnection`.
 
 En el teléfono, `localhost` es el propio teléfono. La dirección es la IP LAN
 de la Mac donde corre el servidor, por ejemplo `http://192.168.1.10:4310`

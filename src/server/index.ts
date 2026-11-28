@@ -1,11 +1,13 @@
 import { pool } from './db.ts';
 import { authToken, dataRoot, desktopMode, host, port, publicOrigin, webRoot } from './config.ts';
+import { announceNora, lanIPv4Addresses } from './lan.ts';
 import { accessKey } from './access.ts';
 import { createApplication, createDefaultAdapters } from './composition.ts';
 import { createComputerReadiness } from './computer-readiness.ts';
 
 let stopping = false;
 let closeApplication: (() => Promise<void>) | undefined;
+let stopLanAnnounce = () => {};
 const parent = (
   process as NodeJS.Process & {
     parentPort?: {
@@ -104,6 +106,7 @@ if (!desktopMode && process.env.NODE_ENV !== 'production') {
 async function shutdown(fenced = false) {
   if (stopping) return;
   stopping = true;
+  stopLanAnnounce();
   let failed = fenced;
   for (const close of [() => closeApplication?.(), () => pool.end()]) {
     try {
@@ -132,6 +135,8 @@ await app.listen({
 });
 const address = app.server?.address();
 const listeningPort = address && typeof address === 'object' ? address.port : port;
+if (host === '0.0.0.0' || host === '::')
+  stopLanAnnounce = announceNora(listeningPort, lanIPv4Addresses());
 if (desktopMode)
   (
     process as NodeJS.Process & { parentPort?: { postMessage(message: unknown): void } }

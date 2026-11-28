@@ -4,6 +4,9 @@
     <string name="title_activity_main">Nora</string>
     <string name="package_name">com.bsolutionrd.nora</string>
     <string name="custom_url_scheme">com.bsolutionrd.nora</string>
+    <string name="connect_search_title">Buscando Nora</string>
+    <string name="connect_search_body">Nora busca sola el servidor de tu Mac en esta Wi-Fi.</string>
+    <string name="connect_search_failed">No apareció ningún servidor. Enciende Nora en la Mac, en la misma Wi-Fi. Si hace falta, escribe la dirección.</string>
     <string name="connect_title">Conectar con Nora</string>
     <string name="connect_subtitle">Conectar a un servidor</string>
     <string name="connect_help">Nora corre en tu Mac. Escribe la dirección del servidor en tu Wi-Fi. En el teléfono, localhost es el propio teléfono: usa la IP de la Mac, por ejemplo http://192.168.1.10:4310.</string>

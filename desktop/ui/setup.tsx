@@ -132,16 +132,6 @@ function OnboardingSetup() {
             >
               {t('setup.onboarding.backToNora')}
             </button>
-            <button
-              className="server-entry"
-              type="button"
-              disabled={busy || !desktop}
-              onClick={() => void run(() => desktop!.openConnectionSettings())}
-            >
-              {parameters.get('remote') === 'true'
-                ? t('setup.onboarding.changeServer')
-                : t('setup.onboarding.connectToServer')}
-            </button>
           </div>
         }
       >
@@ -426,21 +416,7 @@ function Startup() {
     return (
       <>
         <div className="titlebar" aria-hidden="true" />
-        <OnboardingFrame
-          step={welcomeStep}
-          footer={
-            <>
-              <button
-                className="server-entry"
-                type="button"
-                onClick={() => void desktop?.openConnectionSettings()}
-              >
-                {t('setup.onboarding.connectToServer')}
-              </button>
-              <WelcomeNote />
-            </>
-          }
-        >
+        <OnboardingFrame step={welcomeStep} footer={<WelcomeNote />}>
           <div className="ob-screen" inert={busy && !handingOff} aria-busy={busy || handingOff}>
             <Welcome
               local
@@ -514,10 +490,6 @@ function Startup() {
   const retry = () =>
     run(async () => {
       if (!desktop) return;
-      if (failure?.needsServerConnection) {
-        await desktop.openConnectionSettings();
-        return;
-      }
       if (settingsError || (firstSetup && !welcome)) {
         const [preferences, settings] = await Promise.all([
           desktop.getPreferences(),
@@ -539,15 +511,6 @@ function Startup() {
       <div className="titlebar" aria-hidden="true" />
       <SetupProgress
         local={!status.remote}
-        footer={
-          <button
-            className="server-entry"
-            type="button"
-            onClick={() => void desktop?.openConnectionSettings()}
-          >
-            {t('setup.onboarding.connectToServer')}
-          </button>
-        }
         title={
           error
             ? t('setup.startup.needsAnotherTry')
@@ -564,11 +527,7 @@ function Startup() {
         {failure && desktop && (
           <div className="recovery-actions">
             <button type="button" disabled={working} onClick={() => void retry()}>
-              {working
-                ? t('setup.startup.tryingAgain')
-                : failure.needsServerConnection
-                  ? t('setup.startup.reconnectToServer')
-                  : t('common.tryAgain')}
+              {working ? t('setup.startup.tryingAgain') : t('common.tryAgain')}
             </button>
             {!failure.needsServerConnection && (
               <button
