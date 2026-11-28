@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nora</string>
+    <string name="title_activity_main">Nora</string>
+    <string name="package_name">com.bsolutionrd.nora</string>
+    <string name="custom_url_scheme">com.bsolutionrd.nora</string>
+    <string name="connect_title">Conectar con Nora</string>
+    <string name="connect_subtitle">Conectar a un servidor</string>
+    <string name="connect_help">Nora corre en tu Mac. Escribe la dirección del servidor en tu Wi-Fi. En el teléfono, localhost es el propio teléfono: usa la IP de la Mac, por ejemplo http://192.168.1.10:4310.</string>
+    <string name="connect_url_label">URL del servidor</string>
+    <string name="connect_url_hint">http://192.168.1.10:4310</string>
+    <string name="connect_key_label">Clave de acceso (opcional)</string>
+    <string name="connect_key_hint">Clave de acceso de 43 caracteres</string>
+    <string name="connect_key_help">Es la clave del archivo access-key del servidor. Si la dejas vacía, Nora te la pedirá en su propia pantalla.</string>
+    <string name="connect_auto">Conectar automáticamente al abrir</string>
+    <string name="connect_action">Conectar</string>
+    <string name="connect_cancel">Cancelar</string>
+    <string name="connect_checking">Conectando…</string>
+    <string name="connect_forget">Olvidar este servidor</string>
+    <string name="connect_invalid_url">Esa dirección no es una URL válida. Usa la forma http://192.168.1.10:4310, con la IP de la Mac en tu Wi-Fi.</string>
+    <string name="connect_localhost">En el teléfono, localhost es el propio teléfono, no la Mac. Usa la IP de la Mac en tu Wi-Fi, por ejemplo http://192.168.1.10:4310.</string>
+    <string name="connect_invalid_key">La clave de acceso debe tener 43 caracteres: letras, números, guion y guion bajo.</string>
+    <string name="connect_failed">No se pudo conectar con %1$s: %2$s. Revisa la dirección y que el servidor Nora esté encendido en la Mac, en la misma Wi-Fi.</string>
+    <string name="connect_no_response">sin respuesta del servidor</string>
+</resources>

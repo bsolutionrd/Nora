@@ -451,7 +451,11 @@ export function VoiceRecorder({
         ) : phase === 'recording' ? (
           <div className="voice-recorder-input">
             <span className="voice-recorder-dot" aria-hidden="true" />
-            <span className="voice-recorder-time" role="timer" aria-label={t('voice.recordingDuration')}>
+            <span
+              className="voice-recorder-time"
+              role="timer"
+              aria-label={t('voice.recordingDuration')}
+            >
               {recordingTime(elapsed)}
             </span>
             <div
@@ -512,6 +516,7 @@ export function VoiceRecorder({
 }
 
 export function VoiceSetup({ error, onRetry }: { error: string; onRetry(): void }) {
+  const t = useT();
   return (
     <div className="voice-setup">
       <p role="alert">{error}</p>

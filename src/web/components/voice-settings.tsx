@@ -511,7 +511,7 @@ export function VoiceSettings({ onBusyChange }: { onBusyChange(busy: boolean): v
           }}
         >
           <DialogTitle>
-            {connection ? voiceProviderNames[connection] : t('voice.connection')}
+            {connection ? voiceProviderNames()[connection] : t('voice.connection')}
           </DialogTitle>
           {connection && (
             <VoiceConnections

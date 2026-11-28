@@ -349,7 +349,7 @@ export function AppAccountManager({
             {t('channels.disconnectTitle', {
               provider: selected?.canRename
                 ? selected.name
-                : selected?.name.replace(/\s+MCP$/i, ''),
+                : (selected?.name.replace(/\s+MCP$/i, '') ?? ''),
             })}
           </DialogTitle>
           <DialogDescription data-analytics-private>

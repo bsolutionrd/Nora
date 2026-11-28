@@ -257,6 +257,7 @@ export function ChoiceAnswer({
   answer: GivenAnswer;
   title: ReactNode;
 }) {
+  const t = useT();
   return (
     <section className="action-card action-card-settled choice-card" data-analytics-private>
       <div className="choice-card-heading">

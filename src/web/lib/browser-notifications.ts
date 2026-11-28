@@ -136,7 +136,7 @@ export async function setBrowserNotifications(
     notification = new window.Notification('Nora', {
       silent: true,
       body: t('browser.notifTest'),
-      icon: new URL('/nod-logo.png', window.location.origin).href,
+      icon: new URL('/nora-logo.png', window.location.origin).href,
       tag: key,
     });
   } catch {
@@ -204,7 +204,7 @@ export async function deliverBrowserNotification(
     const notification = new window.Notification('Nora', {
       silent: true,
       body: t('browser.notifReply'),
-      icon: new URL('/nod-logo.png', window.location.origin).href,
+      icon: new URL('/nora-logo.png', window.location.origin).href,
       tag: key,
     });
     notification.onshow = () => {

@@ -124,8 +124,8 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --link-hover: var(--pink-20);
-  --background: var(--black);
-  --sidebar: #1f1f1f;
+  --background: #0c0c0c;
+  --sidebar: #0c0c0c;
   --surface: var(--gray-90);
   --surface-overlay: var(--gray-85);
   --surface-subtle: var(--gray-90);
@@ -142,7 +142,7 @@
   --control: color-mix(in srgb, var(--white) 12%, transparent);
   --control-hover: color-mix(in srgb, var(--white) 20%, transparent);
   --control-active: color-mix(in srgb, var(--white) 16%, transparent);
-  --input-background: var(--black);
+  --input-background: #0c0c0c;
   --input: var(--gray-80);
   --input-hover: var(--gray-70);
   --switch-off: var(--gray-60);
@@ -173,13 +173,33 @@
   --chart-line-2: var(--gray-60);
   --chart-line-3: var(--pink-10);
   --overlay: color-mix(in srgb, var(--black) 72%, transparent);
-  --shadow-overlay: #00000059;
-  --shadow-color: #00000026;
-  --shadow-composer: 0 4px 16px var(--shadow-color), 0 1px 3px var(--shadow-color);
+  --shadow-overlay: transparent;
+  --shadow-color: transparent;
+  --shadow-sm: none;
+  --shadow-composer: none;
+  --shadow-menu: none;
+  --shadow-dialog: none;
+  --focus-halo: 0 0 0 2px var(--primary);
 }
 
 :root[data-theme='dark'] .dialog-content {
   --border: var(--gray-80);
+}
+:root[data-theme='dark'] .chat-page .working-text .live-line-current {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+}
+:root[data-theme='dark'] .chat-bottom-fade,
+:root[data-theme='dark'] .skeleton::after {
+  background: none;
+  animation: none;
+}
+:root[data-theme='dark'] .welcome {
+  background-image: none;
+}
+:root[data-theme='dark'] .desktop-toolbar {
+  background: var(--canvas);
 }
 
 @media (max-width: 640px) {

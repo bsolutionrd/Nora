@@ -16,6 +16,7 @@ export function TelegramLink({
   title: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="telegram-setup-link">
       <div className="telegram-setup-qr" data-analytics-private>
@@ -81,12 +82,13 @@ export function TelegramSetup({
         pairingCommand = `/start ${code}`;
     } catch {}
   }
-  const steps = [t('channels.tg.stepCreate'), t('channels.tg.stepToken'), t('channels.tg.stepLink')];
+  const steps = [
+    t('channels.tg.stepCreate'),
+    t('channels.tg.stepToken'),
+    t('channels.tg.stepLink'),
+  ];
   const setupError =
-    error ||
-    (unavailable && !state.paired && !setup?.managed
-      ? t('channels.tg.keyStore')
-      : '');
+    error || (unavailable && !state.paired && !setup?.managed ? t('channels.tg.keyStore') : '');
 
   function verify(event: React.FormEvent) {
     event.preventDefault();
@@ -102,11 +104,7 @@ export function TelegramSetup({
   return (
     <div className="telegram-setup">
       {setupError && <Notice>{setupError}</Notice>}
-      {setup?.managed && (
-        <p>
-          {t('channels.tg.managedServer')}
-        </p>
-      )}
+      {setup?.managed && <p>{t('channels.tg.managedServer')}</p>}
       {state.paired || setup?.managed ? null : (
         <ol className="telegram-setup-steps">
           {steps.map((title, index) => {
@@ -224,10 +222,7 @@ export function TelegramSetup({
                         <>
                           {liveUrl ? (
                             <>
-                              <TelegramLink
-                                url={liveUrl}
-                                title={t('channels.tg.scanToPair')}
-                              >
+                              <TelegramLink url={liveUrl} title={t('channels.tg.scanToPair')}>
                                 {t('channels.tg.openBotScan').split('{start}')[0]}
                                 <strong>{t('channels.start')}</strong>
                                 {t('channels.tg.openBotScan').split('{start}')[1]}

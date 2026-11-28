@@ -52,6 +52,7 @@ export function ApprovalFields({
   body?: string;
   bodyCut?: boolean;
 }) {
+  const t = useT();
   return (
     <>
       <dl className="action-card-fields">
@@ -63,9 +64,7 @@ export function ApprovalFields({
         ))}
       </dl>
       {body && <div className="action-card-content">{body}</div>}
-      {bodyCut && (
-        <p className="action-card-cut">{t('actionCard.startShown')}</p>
-      )}
+      {bodyCut && <p className="action-card-cut">{t('actionCard.startShown')}</p>}
     </>
   );
 }
@@ -179,7 +178,10 @@ interface ApprovalProps {
 }
 
 function declineLabel(approval: MessageApproval) {
-  return approval.decline ?? (/^cancel\b/i.test(approval.title) ? tNow('common.no') : tNow('common.cancel'));
+  return (
+    approval.decline ??
+    (/^cancel\b/i.test(approval.title) ? tNow('common.no') : tNow('common.cancel'))
+  );
 }
 
 export function ApprovalChoiceCard({

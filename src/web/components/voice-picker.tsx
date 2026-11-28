@@ -10,14 +10,16 @@ import {
 } from './action-menu';
 import { ModelProviderLogo } from './models';
 import { Button, SearchField } from './ui';
-import { useT } from '../lib/i18n';
+import { t, useT } from '../lib/i18n';
 
-export const voiceProviderNames = {
-  local: t('voice.freeVoices'),
-  elevenlabs: 'ElevenLabs',
-  openrouter: 'OpenRouter',
-  openai: 'OpenAI',
-} as const;
+export function voiceProviderNames() {
+  return {
+    local: t('voice.freeVoices'),
+    elevenlabs: 'ElevenLabs',
+    openrouter: 'OpenRouter',
+    openai: 'OpenAI',
+  } as const;
+}
 export type ConnectedVoiceProvider = 'elevenlabs' | 'openrouter' | 'openai';
 export interface LocalVoiceStatus {
   state: 'not_downloaded' | 'downloading' | 'ready' | 'failed';
@@ -38,7 +40,7 @@ export function voiceProvider(voice: SpeechVoice | string): NonNullable<SpeechVo
 function sourceLabel(voice: SpeechVoice) {
   return voiceProvider(voice) === 'openrouter'
     ? `${voice.engine} · OpenRouter`
-    : voiceProviderNames[voiceProvider(voice)];
+    : voiceProviderNames()[voiceProvider(voice)];
 }
 
 export function VoiceSample({
@@ -154,10 +156,9 @@ export function VoicePicker({
     ),
   );
   const groups = [...new Set(matches.map(voiceProvider))];
-  const showAutomatic =
-    voices.length > 0 && matchesText(t('voice.autoMatches'));
+  const showAutomatic = voices.length > 0 && matchesText(t('voice.autoMatches'));
   const showLocal = local?.state !== 'ready' && matchesText(t('voice.freeLocal'));
-  const more = providers.filter((provider) => matchesText(voiceProviderNames[provider.id]));
+  const more = providers.filter((provider) => matchesText(voiceProviderNames()[provider.id]));
   const downloading = preparing || local?.state === 'downloading';
   const progress = Math.max(0, Math.min(100, local?.progress ?? 0));
   const initializing = downloading && progress >= 100;
@@ -298,11 +299,11 @@ export function VoicePicker({
                 className="voice-choice-group"
                 key={group}
                 role="group"
-                aria-label={voiceProviderNames[group]}
+                aria-label={voiceProviderNames()[group]}
               >
                 <div className="voice-choice-heading">
                   {group !== 'local' && <ModelProviderLogo provider={group} />}
-                  <span>{voiceProviderNames[group]}</span>
+                  <span>{voiceProviderNames()[group]}</span>
                 </div>
                 {matches
                   .filter((voice) => voiceProvider(voice) === group)
@@ -400,9 +401,15 @@ export function VoicePicker({
               </div>
             )}
             {more.length > 0 && (
-              <div className="voice-choice-group" role="group" aria-label={t('voice.voiceConnections')}>
+              <div
+                className="voice-choice-group"
+                role="group"
+                aria-label={t('voice.voiceConnections')}
+              >
                 <div className="voice-choice-heading">
-                  {groups.some((group) => group !== 'local') ? 'Connections' : t('voice.moreVoices')}
+                  {groups.some((group) => group !== 'local')
+                    ? 'Connections'
+                    : t('voice.moreVoices')}
                 </div>
                 {more.map((provider) => (
                   <ActionMenuItem
@@ -416,7 +423,7 @@ export function VoicePicker({
                     }}
                   >
                     <ModelProviderLogo provider={provider.id} />
-                    <span>{voiceProviderNames[provider.id]}</span>
+                    <span>{voiceProviderNames()[provider.id]}</span>
                     <small>{provider.action}</small>
                   </ActionMenuItem>
                 ))}

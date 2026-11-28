@@ -217,6 +217,7 @@ export function SetupActions({
 }: {
   actions: { href: string; setup: SetupKind; label: string }[];
 }) {
+  const t = useT();
   const { completed, apps, complete } = useAppLinks(
     actions.filter((action) => action.setup === 'app').map((action) => action.href),
   );

@@ -111,6 +111,7 @@ function toolCalls(call: TraceCall) {
 }
 
 function Copyable({ text, label }: { text: string; label: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -280,6 +281,7 @@ function Timeline({
   selected?: TraceCall;
   onSelect(call: TraceCall): void;
 }) {
+  const t = useT();
   const start = Math.min(
     ...trace.calls.map((call) => time(call.startedAt)),
     time(trace.turn.startedAt ?? trace.turn.createdAt),
@@ -289,8 +291,7 @@ function Timeline({
     trace.turn.finishedAt ? time(trace.turn.finishedAt) : start,
   );
   const span = Math.max(end - start, 1);
-  if (!trace.calls.length)
-    return <p className="trace-empty">{t('trace.noModelCalls')}</p>;
+  if (!trace.calls.length) return <p className="trace-empty">{t('trace.noModelCalls')}</p>;
   return (
     <ol className="trace-timeline">
       {trace.calls.map((call, index) => {
@@ -527,8 +528,7 @@ export function TraceDrawer({ changed, onClose }: { changed: unknown; onClose():
         )}
       </>
     );
-  else if (!selected)
-    body = <p className="trace-empty">{t('trace.noModelCalls')}</p>;
+  else if (!selected) body = <p className="trace-empty">{t('trace.noModelCalls')}</p>;
   else if (view === 'prompt')
     body = (
       <>

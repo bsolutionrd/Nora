@@ -37,6 +37,7 @@ function privateRequest(href: string) {
 }
 
 function NewPaymentCard({ onClose }: { onClose(): void }) {
+  const t = useT();
   const [saved, setSaved] = useState(false);
   return (
     <div className="private-entry-card">
@@ -177,7 +178,12 @@ export function PrivateEntryWorkspace({
             }}
           >
             <div className="private-entry-toolbar">
-              <Button variant="ghost" size="icon" aria-label={t('private.closeEntry')} onClick={close}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('private.closeEntry')}
+                onClick={close}
+              >
                 <X size={18} aria-hidden="true" />
               </Button>
             </div>

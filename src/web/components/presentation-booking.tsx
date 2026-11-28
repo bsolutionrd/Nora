@@ -30,6 +30,7 @@ function VenuePhotos({
   name: string;
   action?: ReactNode;
 }) {
+  const t = useT();
   const drawer = useArtifactDrawer();
   const [active, setActive] = useState(0);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());

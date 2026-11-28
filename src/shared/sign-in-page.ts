@@ -24,7 +24,7 @@ export function signInPage(succeeded: boolean, nonce: string, provider?: 'ChatGP
     button { margin-top: 24px; border: 0; border-radius: 999px; padding: 12px 20px; background: #ff7950; color: #191919; font: inherit; cursor: pointer; }
     button:hover { background: #ffd0d9; }
     button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-    @media (prefers-color-scheme: dark) { :root { --background: #1e1b21; --foreground: #f5f1f6; --muted: #ada4b6; } }
+    @media (prefers-color-scheme: dark) { :root { --background: #0C0C0C; --foreground: #fafafa; --muted: #bfbfbf; } }
   </style>
 </head>
 <body>

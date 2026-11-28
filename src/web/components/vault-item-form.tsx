@@ -200,6 +200,7 @@ export function VaultItemForm({
   onCancel(): void;
   onSavingChange?(saving: boolean): void;
 }) {
+  const t = useT();
   const formId = useId();
   const [saving, setSaving] = useState(false);
   useEffect(() => onSavingChange?.(saving), [saving, onSavingChange]);

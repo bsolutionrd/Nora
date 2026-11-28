@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#FF7950</color>
+    <color name="colorPrimaryDark">#0C0C0C</color>
+    <color name="colorAccent">#FF7950</color>
+    <color name="nora_background">#0C0C0C</color>
+    <color name="nora_coral">#FF7950</color>
+    <color name="nora_field">#1F1F1F</color>
+    <color name="nora_text">#FFFFFF</color>
+    <color name="nora_secondary">#B3B3B3</color>
+    <color name="nora_error">#FA8C73</color>
+</resources>

@@ -90,7 +90,7 @@ const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const engineRoot = app.isPackaged
   ? join(process.resourcesPath, 'engine')
   : resolve(desktopRoot, '..');
-const notificationIcon = join(engineRoot, app.isPackaged ? 'dist/web' : 'public', 'nod-logo.png');
+const notificationIcon = join(engineRoot, app.isPackaged ? 'dist/web' : 'public', 'nora-logo.png');
 const appPages = JSON.parse(readFileSync(join(engineRoot, 'src/shared/app-pages.json'), 'utf8'));
 const posthogConfig = JSON.parse(
   readFileSync(join(engineRoot, 'src/shared/posthog-host.json'), 'utf8'),
@@ -558,7 +558,9 @@ const readinessNotice = createReadinessNotice({
       silent: !preferences.notificationSound,
       title: 'Nora está lista',
       icon: notificationIcon,
-      body: onboardingCompleted ? 'Ya puedes chatear con Nora.' : 'Vuelve para terminar la configuración.',
+      body: onboardingCompleted
+        ? 'Ya puedes chatear con Nora.'
+        : 'Vuelve para terminar la configuración.',
     });
     displayedNotifications.add(notification);
     notification.on('show', () => {
@@ -668,7 +670,7 @@ function windowsTitleBar(dark) {
     ? {
         titleBarStyle: 'hidden',
         titleBarOverlay: {
-          color: dark ? '#191919' : '#fafafa',
+          color: dark ? '#0C0C0C' : '#fafafa',
           symbolColor: dark ? '#fafafa' : '#191919',
           height: 48,
         },
@@ -680,7 +682,7 @@ function publishPreferences() {
   const value = publicPreferences();
   for (const window of [setupWindow, ...engineWindows]) {
     if (!window || window.isDestroyed()) continue;
-    window.setBackgroundColor(value.resolvedTheme === 'dark' ? '#191919' : '#fafafa');
+    window.setBackgroundColor(value.resolvedTheme === 'dark' ? '#0C0C0C' : '#fafafa');
     if (overlayWindows.has(window))
       window.setTitleBarOverlay(windowsTitleBar(value.resolvedTheme === 'dark').titleBarOverlay);
     window.webContents.send('nod:preferences', value);
@@ -1220,7 +1222,7 @@ function showSettings(section = 'general', loading = false) {
     minWidth: Math.min(700, bounds.width),
     minHeight: Math.min(600, bounds.height),
     title: 'Nora',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0C0C0C' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 20, y: 17 } } : {}),
     ...windowsTitleBar(nativeTheme.shouldUseDarkColors),
@@ -1361,7 +1363,7 @@ function showEngine({ focus = true } = {}) {
     minWidth: Math.min(700, bounds.width),
     minHeight: Math.min(600, bounds.height),
     title: 'Nora',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#191919' : '#fafafa',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0C0C0C' : '#fafafa',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 20, y: 17 } } : {}),
     ...windowsTitleBar(nativeTheme.shouldUseDarkColors),
@@ -1382,7 +1384,10 @@ function showEngine({ focus = true } = {}) {
       `Window renderer stopped (${details.reason}, code ${details.exitCode}).`,
     ).catch(() => {});
     window.destroy();
-    update({ windowError: 'La ventana de Nora se detuvo inesperadamente. Inténtalo de nuevo o reporta el error.' });
+    update({
+      windowError:
+        'La ventana de Nora se detuvo inesperadamente. Inténtalo de nuevo o reporta el error.',
+    });
     void showSettings('general', true);
   });
   const failed = () => {
@@ -2280,7 +2285,11 @@ async function stopEngine() {
       }
       finalTimeout = setTimeout(
         () =>
-          reject(new Error('El proceso anterior de Nora no se ha detenido. Sal y vuelve a abrir la app.')),
+          reject(
+            new Error(
+              'El proceso anterior de Nora no se ha detenido. Sal y vuelve a abrir la app.',
+            ),
+          ),
         5000,
       );
     }, 20_000);
@@ -2425,14 +2434,18 @@ async function reconcileLocalSetup(required = false) {
   const completed = await accountSetupComplete();
   const saved = await settings.get();
   if (quitting || engine !== activeEngine || remoteConnection)
-    throw new Error(engineFailure || 'La configuración local se detuvo antes de poder comprobarse.');
+    throw new Error(
+      engineFailure || 'La configuración local se detuvo antes de poder comprobarse.',
+    );
   const preferencesComplete = saved.onboardingPreferenceStep === 'complete' || saved.launchAtLogin;
   if (required && (!completed || !preferencesComplete))
     throw new Error('Termina la configuración inicial antes de continuar.');
   if (completed && saved.launchAtLogin && saved.onboardingPreferenceStep !== 'complete')
     await settings.save({ onboardingPreferenceStep: 'complete' });
   if (quitting || engine !== activeEngine || remoteConnection)
-    throw new Error(engineFailure || 'La configuración local se detuvo antes de poder comprobarse.');
+    throw new Error(
+      engineFailure || 'La configuración local se detuvo antes de poder comprobarse.',
+    );
   onboardingCompleted = completed && preferencesComplete;
   nativePreferencesPending = completed && !preferencesComplete;
   if (nativePreferencesPending) {
@@ -2647,11 +2660,14 @@ function updateMenuLabel() {
           checking: 'Buscando actualizaciones…',
           preparing: 'Preparando actualización…',
           downloading: 'Descargando actualización…',
-        }[updatePhase] || (updateFailure ? 'La actualización falló. Intentar de nuevo…' : 'Buscar actualizaciones…');
+        }[updatePhase] ||
+        (updateFailure ? 'La actualización falló. Intentar de nuevo…' : 'Buscar actualizaciones…');
 }
 
 function restartMenuLabel() {
-  return updates?.ready ? `Reiniciar para actualizar a la ${updates.ready.version}…` : 'Reiniciar para actualizar…';
+  return updates?.ready
+    ? `Reiniciar para actualizar a la ${updates.ready.version}…`
+    : 'Reiniciar para actualizar…';
 }
 
 function trayStatus() {
@@ -2827,7 +2843,11 @@ async function checkForUpdates(manual = true, restartReady = false, confirmed = 
           type: 'info',
           message: restarting ? 'No se pudo reiniciar Nora' : 'No se pudo actualizar Nora',
           detail: `${message}\n\nPuedes seguir usando Nora.`,
-          buttons: [restarting ? 'Reintentar reinicio' : 'Intentar de nuevo', 'Descargar Nora', 'Ahora no'],
+          buttons: [
+            restarting ? 'Reintentar reinicio' : 'Intentar de nuevo',
+            'Descargar Nora',
+            'Ahora no',
+          ],
           defaultId: 2,
           cancelId: 2,
           noLink: true,
@@ -3184,7 +3204,9 @@ async function startEngine({ database, signal }) {
   if (startup && pendingRenderers.has(startup)) await setupWindowLoaded;
   if (quitting || signal.aborted) throw new Error('Nora se está cerrando.');
   if (startup?.isDestroyed() || status.windowError)
-    throw new Error('Nora no pudo abrir la configuración. Vuelve a abrir la ventana e inténtalo de nuevo.');
+    throw new Error(
+      'Nora no pudo abrir la configuración. Vuelve a abrir la ventana e inténtalo de nuevo.',
+    );
   const port = await availablePort(resumePort).catch(() => availablePort());
   if (quitting || signal.aborted) throw new Error('Nora se está cerrando.');
   engineBound = false;
@@ -3387,7 +3409,8 @@ async function startEngine({ database, signal }) {
   if (!ready || engine !== child || signal.aborted) {
     await stopEngine();
     throw new Error(
-      failure || 'El servicio en segundo plano de Nora no respondió. Inténtalo de nuevo para reiniciarlo.',
+      failure ||
+        'El servicio en segundo plano de Nora no respondió. Inténtalo de nuevo para reiniciarlo.',
     );
   }
   enginePreferencesReady = true;
@@ -3517,7 +3540,8 @@ async function chooseComputerDirectory(parent = setupWindow) {
 }
 
 async function importRuntime(parent = setupWindow) {
-  if (lifecycle.busy || quitting) throw new Error('Espera a que Nora termine su paso actual de configuración.');
+  if (lifecycle.busy || quitting)
+    throw new Error('Espera a que Nora termine su paso actual de configuración.');
   const chosen = await dialog.showOpenDialog(parent, {
     title: 'Elige el paquete Nod Runtime',
     buttonLabel: 'Instalar runtime',
@@ -3919,7 +3943,8 @@ else {
       });
       ipcMain.handle('nod:onboarding:continue', (event) => {
         allowSetup(event);
-        if (!onboardingSetupOpen) throw new Error('Esta acción de configuración no está disponible.');
+        if (!onboardingSetupOpen)
+          throw new Error('Esta acción de configuración no está disponible.');
         setupWindow.destroy();
         replayingProductOnboarding = onboardingCompleted;
         showEngine();
@@ -4041,11 +4066,13 @@ else {
         return publicPreferences();
       });
       ipcMain.handle('nod:setup:get', async (event) => {
-        if (!isEngine(event) || remoteConnection) throw new Error('La configuración local no está disponible.');
+        if (!isEngine(event) || remoteConnection)
+          throw new Error('La configuración local no está disponible.');
         return { preferenceStep: (await settings.get()).onboardingPreferenceStep };
       });
       ipcMain.handle('nod:setup:preferences', async (event) => {
-        if (!isEngine(event) || remoteConnection) throw new Error('La configuración local no está disponible.');
+        if (!isEngine(event) || remoteConnection)
+          throw new Error('La configuración local no está disponible.');
         if ((await settings.get()).onboardingPreferenceStep === 'complete')
           return { preferenceStep: 'complete' };
         const saved = await saveRendererSettings(event, {
@@ -4055,13 +4082,15 @@ else {
         return { preferenceStep: 'complete', launchAtLogin: saved.launchAtLogin };
       });
       ipcMain.handle('nod:setup:reconcile', async (event) => {
-        if (!isEngine(event) || remoteConnection) throw new Error('La configuración local no está disponible.');
+        if (!isEngine(event) || remoteConnection)
+          throw new Error('La configuración local no está disponible.');
         await reconcileLocalSetup(true);
         for (const window of engineWindows) deliverAppLink(window);
       });
       ipcMain.handle('nod:prepare', async (event, options) => {
         if (!isSetup(event) && !isEngine(event)) throw new Error('Esta acción no está disponible.');
-        if (isEngine(event) && remoteConnection) throw new Error('La configuración local no está disponible.');
+        if (isEngine(event) && remoteConnection)
+          throw new Error('La configuración local no está disponible.');
         if (options?.retry === true && !enginePreferencesReady) welcomeTransferError = undefined;
         if (options?.retry === true) pendingFeedback = false;
         await transferWelcome();

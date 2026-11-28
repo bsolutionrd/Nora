@@ -1,0 +1,18 @@
+{
+  "name": "nora-android-client",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cliente Android de Nora: conecta con el servidor local Nora y carga su web UI.",
+  "scripts": {
+    "open": "npx cap open android",
+    "sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "typescript": "^5.9.0"
+  }
+}

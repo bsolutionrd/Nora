@@ -63,13 +63,7 @@ const limits: Record<DataKind, number> = {
 const WorkflowCanvas = lazy(() => import('./n8n-canvas'));
 const numberLike = /^[-+(]?[$€£¥]?\s?\d[\d,.\s]*%?\)?(?:\s?[$€£¥]|\s?[A-Z]{3})?$/;
 
-export function PreviewUnavailable({
-  item,
-  message,
-}: {
-  item: ImagePreview;
-  message?: string;
-}) {
+export function PreviewUnavailable({ item, message }: { item: ImagePreview; message?: string }) {
   const t = useT();
   return (
     <div className="artifact-empty" role="status">
@@ -428,6 +422,7 @@ function ArchiveView({ entries }: { entries: Entry[] }) {
 }
 
 function MarkdownView({ text }: { text: string }) {
+  const t = useT();
   return (
     <div className="artifact-prose" tabIndex={0} data-artifact-scroll="">
       <article>
