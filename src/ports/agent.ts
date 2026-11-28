@@ -121,6 +121,7 @@ export interface RuntimeContext {
   runtimeHost?: 'desktop' | 'server';
   timeZone?: string;
   locale?: string;
+  replyLanguage?: 'es' | 'en';
   hourCycle?: 'auto' | 'h12' | 'h23';
   notificationRule?: string;
   rules?: string;

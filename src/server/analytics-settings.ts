@@ -21,6 +21,7 @@ function state(setting: SettingChange['setting'], value: unknown): SettingChange
       : undefined;
   if (setting === 'hour_cycle')
     return value === 'auto' || value === 'h12' || value === 'h23' ? value : undefined;
+  if (setting === 'reply_language') return value === 'es' || value === 'en' ? value : undefined;
   return 'configured';
 }
 

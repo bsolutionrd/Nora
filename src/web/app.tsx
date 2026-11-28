@@ -23,7 +23,7 @@ import { DesktopUpdateToast } from './components/desktop-update-toast';
 import { SidebarToggle } from './components/sidebar-toggle';
 import { FeedbackDialog } from './components/feedback';
 import { createFeedbackCapture } from './lib/feedback-capture';
-import { useT } from './lib/i18n';
+import { setLanguage, useT } from './lib/i18n';
 import { navigate, replaceNavigation, sidebarItems, subscribeNavigation } from './lib/navigation';
 import { appPagePath, preparedWorkId } from '../shared/app-links';
 import { BrowserWindow } from './pages/browser';
@@ -59,6 +59,7 @@ function useSavedDateFormat() {
   const { data } = usePageData<AccountPreferences>('/api/preferences');
   useEffect(() => {
     if (!data) return;
+    if (data.replyLanguage === 'es' || data.replyLanguage === 'en') setLanguage(data.replyLanguage);
     let cancel = () => {};
     const update = () => {
       cancel();

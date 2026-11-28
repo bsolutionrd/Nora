@@ -3925,9 +3925,9 @@ test(
             )
           ).rows.map((row) => row.text);
         const notice = (work: string) =>
-          `I couldn't finish ${work}. ${spendingLimitText(25)} Raise or remove it in [Usage](/usage), or tell me here.`;
+          `No pude terminar ${work}. ${spendingLimitText(25)} Súbelo o quítalo en [Uso](/usage), o dímelo aquí.`;
         await waitFor(async () => (await notices(background[2]!)).length === 1);
-        assert.deepEqual(await notices(background[2]!), [notice('this')]);
+        assert.deepEqual(await notices(background[2]!), [notice('esto')]);
         await waitFor(async () => (await notices(background[0]!)).length === 1);
         assert.deepEqual(await notices(background[0]!), [notice('“limit schedule fixture”')]);
         assert.deepEqual(await notices(background[1]!), []);

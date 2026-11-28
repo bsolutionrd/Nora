@@ -35,11 +35,7 @@ import {
 } from '../lib/date-format';
 
 const quietKeys = ['quietHoursEnabled', 'quietStart', 'quietEnd', 'proactivePaused'] as const;
-const clocks: Array<{ value: HourCycle }> = [
-  { value: 'auto' },
-  { value: 'h12' },
-  { value: 'h23' },
-];
+const clocks: Array<{ value: HourCycle }> = [{ value: 'auto' }, { value: 'h12' }, { value: 'h23' }];
 const fontSizeSteps = [0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
 
 function ThemePreview({ theme }: { theme: AccountTheme }) {
@@ -308,7 +304,10 @@ export function GeneralPreferences({
                 size="sm"
                 variant="ghost"
                 aria-pressed={language === value}
-                onClick={() => setLanguage(value)}
+                onClick={() => {
+                  setLanguage(value);
+                  void save({ replyLanguage: value });
+                }}
               >
                 {t(`settings.language.${value}`)}
               </Button>
@@ -584,9 +583,7 @@ export function QuietHours() {
         </div>
         <p className="field-hint">{t('settings.automaticPreparationHint')}</p>
         {!draft.proactivePaused && unpriced && (
-          <Notice kind="info">
-            {t('settings.unpricedModelNotice', { model: unpriced })}
-          </Notice>
+          <Notice kind="info">{t('settings.unpricedModelNotice', { model: unpriced })}</Notice>
         )}
       </section>
       <section className="account-region account-quiet-hours" aria-labelledby={`${id}-heading`}>

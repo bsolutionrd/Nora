@@ -1580,9 +1580,44 @@ function modelRecoveryAdvice(text: string) {
 
 const offlineCause =
   /\(transport cause: (ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ENETDOWN)\)\s*\[request phase: [^\]]*\]$/;
-const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, [run Nod on a server](https://nod.n8n.io/docs/deploy/self-host/).`;
 
-function offlineFailure(error: unknown, provider: string | undefined) {
+async function savedReplyLanguage(): Promise<'es' | 'en'> {
+  try {
+    const row = await pool.query<{ reply_language: string | null }>(
+      'SELECT reply_language FROM preferences WHERE owner_id=$1',
+      [ownerId],
+    );
+    return replyLanguageOf(row.rows[0]?.reply_language);
+  } catch {
+    return 'es';
+  }
+}
+
+function replyLanguageOf(value: unknown): 'es' | 'en' {
+  return value === 'en' ? 'en' : 'es';
+}
+
+function ownerLine(language: 'es' | 'en', spanish: string, english: string) {
+  return language === 'en' ? english : spanish;
+}
+
+async function runtimeLimitText() {
+  return ownerLine(
+    await savedReplyLanguage(),
+    'Este turno llegó a su límite de 30 minutos y se detuvo.',
+    'This turn reached its 30-minute runtime limit and was stopped.',
+  );
+}
+
+function offlineHint(language: 'es' | 'en') {
+  return ownerLine(
+    language,
+    'Las tareas programadas solo corren mientras esta computadora está despierta y en línea. Para que sigan mientras duerme, [ejecuta Nora en un servidor](https://nod.n8n.io/docs/deploy/self-host/).',
+    'Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, [run Nora on a server](https://nod.n8n.io/docs/deploy/self-host/).',
+  );
+}
+
+function offlineFailure(error: unknown, provider: string | undefined, language: 'es' | 'en') {
   if (
     !(error instanceof ModelRequestError) ||
     ['compatible', 'azure', 'amazon-bedrock'].includes(String(provider))
@@ -1593,7 +1628,11 @@ function offlineFailure(error: unknown, provider: string | undefined) {
   const name =
     (modelProviderNames as Record<string, string>)[provider ?? ''] ?? 'the model provider';
   return {
-    reason: `Nod couldn't reach ${name} because this computer had no internet connection`,
+    reason: ownerLine(
+      language,
+      `Nora no pudo llegar a ${name} porque esta computadora no tenía conexión a internet`,
+      `Nora couldn't reach ${name} because this computer had no internet connection`,
+    ),
     code,
   };
 }
@@ -1661,7 +1700,7 @@ function failureText(error: unknown) {
   return `${safe} ${advice}`;
 }
 
-function hostFailure(error: unknown) {
+function hostFailure(error: unknown, language: 'es' | 'en') {
   for (const value of [error, (error as { cause?: unknown } | null | undefined)?.cause]) {
     const { code, address, syscall } = (value ?? {}) as {
       code?: unknown;
@@ -1671,12 +1710,20 @@ function hostFailure(error: unknown) {
     if (code === 'ENOSPC' || code === 'EDQUOT')
       return {
         expected: true,
-        text: `This computer is out of disk space, so Nod couldn't save its work (${failureText(error)}). Free up some space, then reply to continue.`,
+        text: ownerLine(
+          language,
+          `Esta computadora se quedó sin espacio en disco, así que Nora no pudo guardar su trabajo (${failureText(error)}). Libera espacio y responde para continuar.`,
+          `This computer is out of disk space, so Nora couldn't save its work (${failureText(error)}). Free up some space, then reply to continue.`,
+        ),
       };
     if (syscall === 'connect' && typeof address === 'string' && loopbackHost(address))
       return {
         expected: false,
-        text: `Nod lost the connection to a service it runs on this computer (${failureText(error)}). Restart Nod, then reply to continue. If it keeps happening, restart this computer.`,
+        text: ownerLine(
+          language,
+          `Nora perdió la conexión con un servicio que corre en esta computadora (${failureText(error)}). Reinicia Nora y responde para continuar. Si sigue pasando, reinicia esta computadora.`,
+          `Nora lost the connection to a service it runs on this computer (${failureText(error)}). Restart Nora, then reply to continue. If it keeps happening, restart this computer.`,
+        ),
       };
   }
 }
@@ -1773,6 +1820,7 @@ async function failTurn(
   if (!turn) return false;
   if (!turn.owner_started && !turn.work) return true;
   if (error === interrupted && turn.handed_off) return true;
+  const language = await savedReplyLanguage();
   const work = turn.owner_started && !turn.task_id ? undefined : (turn.work ?? undefined);
   const presented = modelFailure
     ? undefined
@@ -1788,11 +1836,19 @@ async function failTurn(
     typeof presented === 'string' && presented.trim()
       ? presented
       : error === interrupted
-        ? `I was interrupted before I finished${work ? ` “${work}”` : ''}. ${turn.outside_action ? 'Something I started outside Nod may not have finished, so check it before you ask me to continue.' : 'Nothing was sent, submitted or deleted since your last message. Reply to continue.'}`
-        : `I couldn't finish ${work ? `“${work}”` : 'this'}. ${error}${next && (work || failure !== 'offline') ? ` ${next}` : ''}`;
+        ? ownerLine(
+            language,
+            `Me interrumpieron antes de terminar${work ? ` “${work}”` : ''}. ${turn.outside_action ? 'Algo que empecé fuera de Nora puede no haber terminado. Revísalo antes de pedirme que continúe.' : 'No envié, presenté ni borré nada desde tu último mensaje. Responde para continuar.'}`,
+            `I was interrupted before I finished${work ? ` “${work}”` : ''}. ${turn.outside_action ? 'Something I started outside Nora may not have finished, so check it before you ask me to continue.' : 'Nothing was sent, submitted or deleted since your last message. Reply to continue.'}`,
+          )
+        : `${ownerLine(language, 'No pude terminar', "I couldn't finish")} ${work ? `“${work}”` : ownerLine(language, 'esto', 'this')}. ${error}${next && (work || failure !== 'offline') ? ` ${next}` : ''}`;
   const message =
     failure === 'model'
-      ? `${body}\n\n[Change the model or check its connection in ${appPages['/settings/models']}](/settings/models).`
+      ? `${body}\n\n${ownerLine(
+          language,
+          `[Cambia el modelo o revisa su conexión en ${appPages['/settings/models']}](/settings/models).`,
+          `[Change the model or check its connection in ${appPages['/settings/models']}](/settings/models).`,
+        )}`
       : body;
   await transaction(async (client) => {
     if ((await lockThread(client)).id !== turn.thread_id) return;
@@ -1821,7 +1877,11 @@ async function failTurn(
         client,
         ref,
         message.trim(),
-        `Nod stopped on an unexpected error${type ? ` (${type})` : ''} while working on a request.`,
+        ownerLine(
+          language,
+          `Nora se detuvo por un error inesperado${type ? ` (${type})` : ''} mientras trabajaba en una solicitud.`,
+          `Nora stopped on an unexpected error${type ? ` (${type})` : ''} while working on a request.`,
+        ),
         streamId,
       );
     else
@@ -1840,12 +1900,19 @@ async function failTurn(
   return true;
 }
 
-function failAtLimit(turnId: string, monthlyUsd?: number) {
+async function failAtLimit(turnId: string, monthlyUsd?: number) {
+  const language = await savedReplyLanguage();
   return failTurn(
     turnId,
     undefined,
     monthlyUsd === undefined ? spendingLimitReached : spendingLimitText(monthlyUsd),
-    { next: 'Raise or remove it in [Usage](/usage), or tell me here.' },
+    {
+      next: ownerLine(
+        language,
+        'Súbelo o quítalo en [Uso](/usage), o dímelo aquí.',
+        'Raise or remove it in [Usage](/usage), or tell me here.',
+      ),
+    },
   );
 }
 
@@ -2109,7 +2176,7 @@ async function loadTurnContext(turn: any, dependencies: ThreadDependencies) {
       [ownerId, turn.session_id, turn.id],
     ),
     pool.query(
-      'SELECT time_zone,locale,hour_cycle,notification_rule,rules,quiet_hours_enabled,quiet_start,quiet_end,computer_use FROM preferences WHERE owner_id=$1',
+      'SELECT time_zone,locale,reply_language,hour_cycle,notification_rule,rules,quiet_hours_enabled,quiet_start,quiet_end,computer_use FROM preferences WHERE owner_id=$1',
       [ownerId],
     ),
     dependencies.accountProfile?.().catch(() => undefined),
@@ -2157,6 +2224,7 @@ async function loadTurnContext(turn: any, dependencies: ThreadDependencies) {
       firstConversationTurn: source.firstConversationTurn,
       timeZone,
       locale: preference?.locale || formattingLocale(timeZone ? timeZoneRegion(timeZone) : null),
+      replyLanguage: replyLanguageOf(preference?.reply_language),
       hourCycle: preference?.hour_cycle || defaultPreferences.hourCycle,
       notificationRule: preference?.notification_rule ?? defaultPreferences.notificationRule,
       rules: preference?.rules ?? defaultPreferences.rules,
@@ -3158,12 +3226,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     });
     if (timedOut) {
       outcome = 'failed';
-      await failTurn(
-        turnId,
-        dependencies.present,
-        'This turn reached its 30-minute runtime limit and was stopped.',
-        { expected: true, failure: 'unknown' },
-      );
+      await failTurn(turnId, dependencies.present, await runtimeLimitText(), {
+        expected: true,
+        failure: 'unknown',
+      });
       return;
     }
     outcome = signal.aborted ? 'cancelled' : result.status;
@@ -3178,12 +3244,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     if (signal.aborted) {
       if (timedOut) {
         outcome = 'failed';
-        await failTurn(
-          turnId,
-          dependencies.present,
-          'This turn reached its 30-minute runtime limit and was stopped.',
-          { expected: true, failure: 'unknown' },
-        );
+        await failTurn(turnId, dependencies.present, await runtimeLimitText(), {
+          expected: true,
+          failure: 'unknown',
+        });
         return;
       }
       if (leaseLost) {
@@ -3199,7 +3263,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       const limit = await dependencies.spendingLimit?.().catch(() => null);
       await failAtLimit(turnId, limit?.monthlyUsd);
     } else {
-      const offline = offlineFailure(error, selectedModel?.provider);
+      const language = await savedReplyLanguage();
+      const offline = offlineFailure(error, selectedModel?.provider, language);
       failure = offline ? 'offline' : error instanceof ModelRequestError ? 'model' : 'unknown';
       if (error instanceof ModelRequestError) {
         const status = Number(error.failure?.status);
@@ -3211,7 +3276,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           ...(Number.isInteger(status) && status >= 100 && status <= 599 ? { status } : {}),
         };
       }
-      const host = failure === 'unknown' ? hostFailure(error) : undefined;
+      const host = failure === 'unknown' ? hostFailure(error, language) : undefined;
       const text = offline
         ? `${offline.reason} (${offline.code}).`
         : (host?.text ?? failureText(error));
@@ -3275,7 +3340,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         expected:
           error instanceof ToolFailureError || error instanceof OutputLimitError || host?.expected,
         type: errorType(error),
-        next: alternative ?? (server ? offlineHint : undefined),
+        next: alternative ?? (server ? offlineHint(language) : undefined),
         contextExhausted: error instanceof ContextLimitError,
         cause: offline
           ? { ...offline, ...(server ? { link: 'server' as const } : {}) }

@@ -196,7 +196,7 @@ Channel reconnect requests use `settings_updated` with operation `connect_starte
 
 For memory model requests, `memory_operation` identifies automatic learning (`reflect`), requested saving (`remember`), recall selection (`recall`), writing style (`style`), learned skills (`skill`), or a memory brief (`brief`). It contains no note, request, search, or result text. Older events and unknown operations omit it. A cancelled memory request does not by itself show that the owner stopped work or that recall failed; local deadlines can cancel optional selection while the reply continues.
 
-`setting_changed` includes `local_files_access`, with an `on` or `off` state and the actor. It includes no file names or paths.
+`setting_changed` includes `local_files_access`, with an `on` or `off` state and the actor. It includes no file names or paths. `reply_language` records `es` or `en`, the language chosen in Settings, and no message text.
 
 An execution segment ends with `succeeded`, a waiting state, `failed`, `cancelled`, `interrupted`, or `skipped`. Success means execution finished; it doesn't verify the whole task. A crash can leave a start without a completion. One turn can handle several queued messages.
 

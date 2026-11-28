@@ -17,6 +17,30 @@ import '../../src/web/components/data-sharing.css';
 import '../../src/web/pages/onboarding/onboarding.css';
 import '../../src/web/pages/onboarding/steps/welcome.css';
 
+const runtimeErrors: Array<[string, string]> = [
+  [
+    'The Nora runtime download stopped receiving data. Check your connection, then try again.',
+    'setup.runtime.stopped',
+  ],
+  ['The Nora download is unavailable. Try again.', 'setup.runtime.unavailable'],
+  ['The Nora runtime download did not complete. Try again.', 'setup.runtime.incomplete'],
+  [
+    'Nora ran out of disk space while installing its runtime. Free space on this computer, then retry. Your saved conversations and settings are kept.',
+    'setup.runtime.disk',
+  ],
+  ['The Nora download stopped receiving data.', 'setup.runtime.stopped'],
+];
+
+function ownerRuntimeText(message: string | undefined, translate: (key: string) => string) {
+  if (!message) return message;
+  if (message === 'Setting up Nora on this computer…') return translate('setup.runtime.settingUp');
+  for (const [english, key] of runtimeErrors) {
+    if (message === english || message.startsWith(`${english} `))
+      return `${translate(key)}${message.slice(english.length)}`;
+  }
+  return message;
+}
+
 type RuntimeStatus = {
   phase?: string;
   stage?: StartupStage;
@@ -462,7 +486,7 @@ function Startup() {
   const working = busy || recovering;
   const error =
     !working && failure
-      ? failure.error || failure.message || t('setup.startup.couldNotStart')
+      ? ownerRuntimeText(failure.error || failure.message, t) || t('setup.startup.couldNotStart')
       : undefined;
   const progress =
     !failure &&
@@ -482,7 +506,7 @@ function Startup() {
         : t('setup.startup.openingWorkspace')
       : error
         ? t('onboarding.setup.progressSaved')
-        : active.message ||
+        : ownerRuntimeText(active.message, t) ||
           (firstSetup
             ? t('setup.startup.preparingWorkspace')
             : t('setup.startup.openingWorkspace'));
@@ -516,7 +540,7 @@ function Startup() {
             ? t('setup.startup.needsAnotherTry')
             : status.remote
               ? t('setup.startup.connectingToServer')
-              : active.message || startupMessage(active.stage)
+              : ownerRuntimeText(active.message, t) || startupMessage(active.stage)
         }
         description={unlocking || error ? description : undefined}
         error={error}

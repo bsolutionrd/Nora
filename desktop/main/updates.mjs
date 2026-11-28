@@ -265,7 +265,7 @@ export function createUpdateSource({
         );
         if (
           feed.url !== direct(tag, manifest.update.file) ||
-          ![`Nod ${version}`, `nod ${version}`].includes(feed.name)
+          ![`Nora ${version}`, `Nod ${version}`, `nod ${version}`].includes(feed.name)
         )
           throw new Error('The desktop update feed does not match.');
         return {
@@ -485,7 +485,10 @@ export function createDesktopUpdater({
             const failed = (error) => finish(error);
             const downloaded = (_event, _notes, name) =>
               finish(
-                name === `nod ${candidate.version}` || name === `Nod ${candidate.version}`
+                name === `nora ${candidate.version}` ||
+                  name === `Nora ${candidate.version}` ||
+                  name === `nod ${candidate.version}` ||
+                  name === `Nod ${candidate.version}`
                   ? undefined
                   : new Error('The downloaded update does not match the selected version.'),
               );

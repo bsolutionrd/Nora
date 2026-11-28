@@ -383,6 +383,7 @@ export interface Preferences {
   rules: string;
   timeZone: string | null;
   locale: string | null;
+  replyLanguage: 'es' | 'en';
   hourCycle: HourCycle;
   quietHoursEnabled: boolean;
   quietStart: string;

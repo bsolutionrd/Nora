@@ -338,7 +338,7 @@ await writeFile(
   JSON.stringify(
     {
       url: `https://github.com/${repository}/releases/download/nod-v${version}/${update.file}`,
-      name: `Nod ${version}`,
+      name: `Nora ${version}`,
       pub_date: configuration.nodBuild.builtAt.replace(/\.\d{3}Z$/, 'Z'),
     },
     null,
