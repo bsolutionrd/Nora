@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
 
+def noraSigningFile = new File(
+    System.getProperty('user.home'),
+    'Library/Application Support/Nora/signing/signing.properties',
+)
+def noraSigning = new Properties()
+if (noraSigningFile.exists()) noraSigningFile.withInputStream { noraSigning.load(it) }
+
 android {
     namespace = "com.bsolutionrd.nora"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,10 +23,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (noraSigningFile.exists()) {
+                storeFile file(noraSigning.getProperty('storeFile'))
+                storePassword noraSigning.getProperty('storePassword')
+                keyAlias noraSigning.getProperty('keyAlias')
+                keyPassword noraSigning.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (noraSigningFile.exists()) signingConfig signingConfigs.release
         }
     }
 }

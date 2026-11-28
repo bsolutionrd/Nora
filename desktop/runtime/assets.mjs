@@ -25,6 +25,30 @@ const pending = new Map();
 const hashPattern = /^[a-f0-9]{64}$/;
 const maximumBytes = 8 * 1024 ** 3;
 const setupMessage = 'Setting up Nora on this computer…';
+const runtimeArchiveName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function noraReleaseUrl(url) {
+  return typeof url === 'string'
+    ? url.replaceAll('https://github.com/n8n-io/nod/', 'https://github.com/bsolutionrd/Nora/')
+    : url;
+}
+
+function downloadFailure(error, { url, total, saved, status }) {
+  const http = status || error?.status;
+  return Object.assign(
+    new Error(
+      [
+        error?.message || 'The Nora runtime download did not complete.',
+        http ? `HTTP ${http}.` : '',
+        `${saved} of ${total} bytes.`,
+        url,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    ),
+    { status: http, bytes: saved },
+  );
+}
 const criticalFiles = [
   'manifest.json',
   'lima/bin/limactl',
@@ -575,59 +599,125 @@ export function timeLeft(span = 45_000) {
 export async function resumableDownload(
   url,
   path,
-  { bytes, fetch: request = fetch, signal, save = true, onData = () => {} },
+  {
+    bytes,
+    fetch: request = fetch,
+    signal,
+    save = true,
+    onData = () => {},
+    stallTimeout = 5 * 60_000,
+    attempts = 3,
+    activity = { touch() {} },
+    fail = () => {},
+  },
 ) {
   const metadata = save ? await lstat(path).catch(() => undefined) : undefined;
   const start = metadata?.isFile() && metadata.size < bytes ? metadata.size : 0;
   if (!start) await rm(path, { force: true });
   let interrupted = false;
-  async function respond(ranged) {
+  let received = start;
+  let current = url;
+  const retryable = (error) => {
+    if (signal?.aborted || received >= bytes) return false;
+    if (
+      error?.message === 'Nora received an unsafe download address.' ||
+      error?.message === 'The Nora runtime download address is invalid.'
+    )
+      return false;
+    const status = error?.status;
+    return !status || status >= 500 || status === 408 || status === 429;
+  };
+  function giveUp(error, status) {
+    interrupted = true;
+    const wrapped = downloadFailure(error, {
+      url: current,
+      total: bytes,
+      saved: received,
+      status,
+    });
+    fail(wrapped);
+    throw wrapped;
+  }
+  async function respond(ranged, from, attemptSignal) {
     let response;
+    current = url;
     for (let redirects = 0; redirects <= 3; redirects++) {
-      const address = new URL(url);
+      const address = new URL(current);
       if (address.protocol !== 'https:' || address.username || address.password)
         throw new Error('Nora received an unsafe download address.');
-      response = await request(url, {
-        signal,
+      response = await request(current, {
+        signal: attemptSignal,
         redirect: 'manual',
         headers: {
           accept: 'application/octet-stream',
-          ...(ranged ? { range: `bytes=${start}-` } : {}),
+          ...(ranged ? { range: `bytes=${from}-` } : {}),
         },
       });
       if (![301, 302, 303, 307, 308].includes(response.status)) break;
       await response.body?.cancel();
-      url = new URL(response.headers.get('location') || '', url).href;
+      current = new URL(response.headers.get('location') || '', current).href;
     }
     return response;
   }
   async function* network() {
-    try {
-      let response = await respond(start > 0);
-      const resumed =
-        response?.status === 206 &&
-        response.headers.get('content-range') === `bytes ${start}-${bytes - 1}/${bytes}`;
-      if (start && !resumed && [206, 416].includes(response?.status)) {
-        await response.body?.cancel();
-        response = await respond(false);
+    let lastError;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const attemptStall = new AbortController();
+      let timer;
+      const arm = () => {
+        clearTimeout(timer);
+        timer = setTimeout(
+          () =>
+            attemptStall.abort(
+              new Error(
+                'The Nora runtime download stopped receiving data. Check your connection, then try again.',
+              ),
+            ),
+          stallTimeout,
+        );
+      };
+      activity.touch = arm;
+      const attemptSignal = signal
+        ? AbortSignal.any([signal, attemptStall.signal])
+        : attemptStall.signal;
+      try {
+        arm();
+        let response = await respond(received > 0 && received < bytes, received, attemptSignal);
+        const resumed =
+          response?.status === 206 &&
+          response.headers.get('content-range') === `bytes ${received}-${bytes - 1}/${bytes}`;
+        if (received && !resumed && [206, 416].includes(response?.status)) {
+          await response.body?.cancel();
+          response = await respond(false, 0, attemptSignal);
+        }
+        if (!response?.ok || !response.body || (response.status === 206 && !resumed)) {
+          await response?.body?.cancel();
+          throw Object.assign(new Error('The Nora download is unavailable. Try again.'), {
+            status: response?.status,
+          });
+        }
+        let skip = resumed ? 0 : received;
+        for await (const chunk of response.body) {
+          arm();
+          onData();
+          const data = chunk.subarray(Math.min(skip, chunk.length));
+          skip -= chunk.length - data.length;
+          if (data.length) {
+            received += data.length;
+            yield data;
+          }
+        }
+        clearTimeout(timer);
+        activity.touch = () => {};
+        return;
+      } catch (error) {
+        clearTimeout(timer);
+        lastError = error;
+        if (signal?.aborted || !retryable(error) || attempt === attempts)
+          giveUp(error, error?.status);
       }
-      if (!response?.ok || !response.body || (response.status === 206 && !resumed)) {
-        await response?.body?.cancel();
-        throw Object.assign(new Error('The Nora download is unavailable. Try again.'), {
-          status: response?.status,
-        });
-      }
-      let skip = resumed ? 0 : start;
-      for await (const chunk of response.body) {
-        onData();
-        const data = chunk.subarray(Math.min(skip, chunk.length));
-        skip -= chunk.length - data.length;
-        if (data.length) yield data;
-      }
-    } catch (error) {
-      interrupted = true;
-      throw error;
     }
+    giveUp(lastError, lastError?.status);
   }
   async function* whole() {
     let file;
@@ -660,21 +750,9 @@ function downloadRuntime(release, options) {
   const root = runtimeCacheRoot(release, cacheRoot);
   if (pending.has(root)) return pending.get(root);
   const stalled = new AbortController();
-  let timer;
-  const alive = () => {
-    clearTimeout(timer);
-    timer = setTimeout(
-      () =>
-        stalled.abort(
-          new Error(
-            'The Nora runtime download stopped receiving data. Check your connection, then try again.',
-          ),
-        ),
-      stallTimeout,
-    );
-  };
   const downloadSignal = AbortSignal.any([...(signal ? [signal] : []), stalled.signal]);
-  const url = options.downloadUrl || release.url;
+  const activity = { touch() {} };
+  const url = noraReleaseUrl(options.downloadUrl || release.url);
   const address = new URL(url);
   if (address.protocol !== 'https:' || address.username || address.password)
     throw new Error('The Nora runtime download address is invalid.');
@@ -685,7 +763,6 @@ function downloadRuntime(release, options) {
   const assets = unpackRuntime(
     release,
     async (reused) => {
-      alive();
       const saved = (await lstat(partial).catch(() => undefined))?.size ?? 0;
       const save =
         (await freeSpace(dirname(root), inspectDisk)) >=
@@ -693,11 +770,13 @@ function downloadRuntime(release, options) {
       download = await resumableDownload(url, partial, {
         bytes: total,
         fetch: options.fetch,
-        signal: downloadSignal,
+        signal,
         save,
-        onData: alive,
+        onData: () => activity.touch(),
+        stallTimeout,
+        activity,
+        fail: (error) => stalled.abort(error),
       });
-      download.stream.once('end', () => clearTimeout(timer));
       return download.stream;
     },
     {
@@ -711,7 +790,7 @@ function downloadRuntime(release, options) {
           secondsLeft: estimate(Math.max(0, received - download.start), total - received),
         });
       },
-      onBytes: alive,
+      onBytes: () => activity.touch(),
       finish: async (error) => {
         if (!error || (download && !download.interrupted())) await rm(partial, { force: true });
       },
@@ -720,8 +799,19 @@ function downloadRuntime(release, options) {
       inspectDisk,
     },
   );
-  assets.done.finally(() => clearTimeout(timer)).catch(() => {});
   return assets;
+}
+
+async function localRuntimeArchive(release, resourcesPath) {
+  const name = release?.archive?.file;
+  if (!resourcesPath || typeof name !== 'string' || !runtimeArchiveName.test(name))
+    return undefined;
+  for (const path of [join(resourcesPath, name), join(resourcesPath, 'dist', 'desktop', name)]) {
+    const metadata = await lstat(path).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (metadata?.isFile() && metadata.size === release.archive.bytes) return path;
+  }
 }
 
 export async function openRuntimeAssets(options) {
@@ -742,6 +832,16 @@ export async function openRuntimeAssets(options) {
     if (cached)
       return { root: cached, paths: [], ready: async () => {}, done: Promise.resolve(cached) };
     if (pending.has(root)) return pending.get(root);
+    const bundled = await localRuntimeArchive(release, options.resourcesPath);
+    if (bundled)
+      return unpackRuntime(release, () => createReadStream(bundled), {
+        message: setupMessage,
+        failure: 'This runtime pack does not match your Nora app. Choose the matching pack.',
+        onStatus: options.onStatus || (() => {}),
+        signal: options.signal,
+        cacheRoot: options.cacheRoot,
+        inspectDisk: options.inspectDisk,
+      });
     if (metadata?.isFile() && metadata.size >= release.archive.bytes) {
       return unpackRuntime(release, () => createReadStream(archivePath), {
         message: setupMessage,
@@ -769,7 +869,7 @@ export async function openRuntimeAssets(options) {
       });
     }
   }
-  let downloadUrl = options.downloadUrl || release?.url;
+  let downloadUrl = noraReleaseUrl(options.downloadUrl || release?.url);
   if (release && !downloadUrl && options.resolveDownloadUrl) {
     options.signal?.throwIfAborted();
     options.onStatus?.({ phase: 'downloading', message: setupMessage });

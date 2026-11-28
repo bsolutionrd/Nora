@@ -71,7 +71,7 @@ if (signed && process.env.NOD_RELEASE_PLAN) await checkRelease(root, version);
 else if (signed && version !== configuration.version)
   throw new Error('Prepare the desktop package version before its signed release.');
 configuration.version = version;
-const repository = process.env.GITHUB_REPOSITORY || 'n8n-io/nod';
+const repository = process.env.GITHUB_REPOSITORY || 'bsolutionrd/Nora';
 if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repository))
   throw new Error('The desktop release repository is invalid.');
 const buildOptions = desktopBuildOptions();
@@ -346,8 +346,9 @@ await writeFile(
   ) + '\n',
 );
 if (release) {
-  await copy(runtimeRelease, join(output, 'runtime-release.json'));
-  if ((await assetHash(join(output, 'runtime-release.json'))) !== (await assetHash(runtimeRelease)))
+  const descriptor = join(output, 'runtime-release.json');
+  if (resolve(runtimeRelease) !== resolve(descriptor)) await copy(runtimeRelease, descriptor);
+  if ((await assetHash(descriptor)) !== (await assetHash(runtimeRelease)))
     throw new Error('The release descriptor copy failed verification.');
 }
 const detail = await run('/usr/bin/codesign', ['-d', '--verbose=4', application]);
@@ -383,8 +384,9 @@ await writeFile(
   ) + '\n',
 );
 if (!full && !skipArchive) {
+  const source = join(dirname(runtimeRelease), release.archive.file);
   const target = join(output, release.archive.file);
-  await copy(join(dirname(runtimeRelease), release.archive.file), target);
+  if (resolve(source) !== resolve(target)) await copy(source, target);
   if ((await assetHash(target)) !== release.archive.sha256)
     throw new Error('The copied runtime archive failed its integrity check.');
   console.log(`Runtime pack: ${target}`);
