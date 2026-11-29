@@ -42,6 +42,11 @@ export const apiKeyModelProviders = [
 ] as const;
 
 export const apiKeyConnectionProviders = [...apiKeyModelProviders, 'elevenlabs'] as const;
+export const libraryOAuthProviders = ['anthropic', 'kimi-coding', 'meta', 'xai'] as const;
+export type LibraryOAuthProvider = (typeof libraryOAuthProviders)[number];
+export function isLibraryOAuthProvider(provider: ModelProvider): provider is LibraryOAuthProvider {
+  return (libraryOAuthProviders as readonly string[]).includes(provider);
+}
 export const modelProviders = [...apiKeyModelProviders, 'compatible'] as const;
 export type ModelProvider = (typeof apiKeyConnectionProviders)[number] | 'compatible';
 export type ModelMethod = 'api_key' | 'subscription' | 'oauth';

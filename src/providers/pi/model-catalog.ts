@@ -272,12 +272,16 @@ export async function nativeCatalog(
     throw failed();
   }
 
-  if (credential.type !== 'api_key' || !credential.key)
+  if (credential.type !== 'api_key' && credential.type !== 'oauth')
     throw new Error('The selected model connection is unavailable.');
-  const headers = { Authorization: `Bearer ${credential.key}` };
+  const key = credential.type === 'api_key' ? credential.key : credential.access;
+  if (!key) throw new Error('The selected model connection is unavailable.');
+  const headers = { Authorization: `Bearer ${key}` };
   if (modelProviderInfo[provider].catalog === 'bundled') return local;
 
   if (provider === 'google') {
+    if (credential.type !== 'api_key')
+      throw new Error('The selected model connection is unavailable.');
     const tokens = new Set<string>();
     const ids = new Set<string>();
     let token: string | undefined;

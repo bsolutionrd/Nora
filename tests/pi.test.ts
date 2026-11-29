@@ -5187,7 +5187,7 @@ test('Pi ChatGPT refresh distinguishes rejected credentials from transient servi
       : Response.json({ error: 'invalid_grant fixture-refresh fixture-owner' }, { status });
   });
   const backend = createPiModelBackend();
-  const renewed = await backend.refresh(credential);
+  const renewed = await backend.refresh('openai', credential);
   assert.equal(renewed.type, 'oauth');
   if (renewed.type !== 'oauth') throw new Error('Expected OAuth.');
   assert.equal(renewed.access, 'fixture-rotated-access');
@@ -5197,7 +5197,7 @@ test('Pi ChatGPT refresh distinguishes rejected credentials from transient servi
   for (const code of [400, 401, 403, 429, 500, 503]) {
     status = code;
     const before = calls;
-    await assert.rejects(backend.refresh(credential), (error: Error) => {
+    await assert.rejects(backend.refresh('openai', credential), (error: Error) => {
       assert.ok(error instanceof ModelAuthError);
       assert.equal(error.requiresReconnect, [400, 401, 403].includes(code));
       assert.doesNotMatch(error.message, /fixture-refresh|fixture-owner/);
@@ -5207,19 +5207,22 @@ test('Pi ChatGPT refresh distinguishes rejected credentials from transient servi
   }
   offline = true;
   await assert.rejects(
-    backend.refresh(credential),
+    backend.refresh('openai', credential),
     (error: Error) => error instanceof ModelAuthError && !error.requiresReconnect,
   );
   offline = false;
   status = 200;
   scope = 'openid profile email offline_access';
   await assert.rejects(
-    backend.refresh(credential),
+    backend.refresh('openai', credential),
     (error: Error) => error instanceof ModelAuthError && error.requiresReconnect,
   );
   const before = calls;
   await assert.rejects(
-    backend.refresh({ ...credential, clientId: undefined } as unknown as typeof credential),
+    backend.refresh('openai', {
+      ...credential,
+      clientId: undefined,
+    } as unknown as typeof credential),
     /Reconnect/,
   );
   assert.equal(calls, before);
@@ -14518,4 +14521,208 @@ test('Ollama discovery uses the loaded context for model registration and comple
   calls.length = 0;
   await backend.catalog('compatible', 'api_key', credential);
   assert.ok(!calls.includes('/api/ps'));
+});
+
+test('library OAuth bridge answers the browser choice, surfaces sign-in starts and pasted codes', async () => {
+  const { createLibraryOAuthBridge } = await import('../src/providers/pi/models.ts');
+  const controller = new AbortController();
+  const bridge = createLibraryOAuthBridge(controller.signal);
+  const started = bridge.started;
+  bridge.interaction.notify({
+    type: 'auth_url',
+    url: 'https://claude.ai/oauth/authorize?fixture',
+  });
+  assert.deepEqual(await started, { url: 'https://claude.ai/oauth/authorize?fixture' });
+  assert.equal(
+    await bridge.interaction.prompt({
+      type: 'select',
+      message: 'Select Anthropic login method:',
+      options: [
+        { id: 'browser', label: 'Browser login (default)' },
+        { id: 'copy_code', label: 'Copy code login (headless)' },
+      ],
+    }),
+    'browser',
+  );
+  const manual = bridge.interaction.prompt({
+    type: 'manual_code',
+    message: 'Paste the code Anthropic shows after you sign in:',
+  });
+  bridge.complete('fixture-code#fixture-state');
+  assert.equal(await manual, 'fixture-code#fixture-state');
+});
+
+test('library OAuth bridge surfaces device codes and cancels prompts on abort', async () => {
+  const { createLibraryOAuthBridge } = await import('../src/providers/pi/models.ts');
+  const controller = new AbortController();
+  const bridge = createLibraryOAuthBridge(controller.signal);
+  const started = bridge.started;
+  bridge.interaction.notify({
+    type: 'device_code',
+    userCode: 'FIXTURE-CODE',
+    verificationUri: 'https://auth.meta.com/device',
+    expiresInSeconds: 600,
+  });
+  assert.deepEqual(await started, {
+    deviceCode: {
+      userCode: 'FIXTURE-CODE',
+      verificationUri: 'https://auth.meta.com/device',
+      expiresInSeconds: 600,
+    },
+  });
+  const abort = new AbortController();
+  const manual = bridge.interaction.prompt({
+    type: 'manual_code',
+    message: 'Paste the code:',
+    signal: abort.signal,
+  });
+  const pending = assert.rejects(manual, /Login cancelled/);
+  abort.abort();
+  await pending;
+  controller.abort();
+});
+
+test('library OAuth bridge rejects its start when the sign-in is cancelled', async () => {
+  const { createLibraryOAuthBridge } = await import('../src/providers/pi/models.ts');
+  const controller = new AbortController();
+  const bridge = createLibraryOAuthBridge(controller.signal);
+  const pending = assert.rejects(bridge.started);
+  controller.abort();
+  await pending;
+});
+
+test('library OAuth credentials translate into vault credentials with a stable account id', async () => {
+  const { toLibraryOAuthCredential } = await import('../src/providers/pi/models.ts');
+  const value = toLibraryOAuthCredential({
+    type: 'oauth',
+    access: 'fixture-access',
+    refresh: 'fixture-refresh',
+    expires: Date.now() + 3600000,
+  });
+  assert.equal(value.type, 'oauth');
+  if (value.type !== 'oauth') throw new Error('expected oauth credential');
+  assert.equal(value.access, 'fixture-access');
+  assert.equal(value.refresh, 'fixture-refresh');
+  assert.equal(typeof value.accountId, 'string');
+  assert.ok(value.accountId!.length > 0);
+  assert.throws(() => toLibraryOAuthCredential({ type: 'oauth', access: 'x' }), /usable session/);
+});
+
+test('OpenRouter authorization labels the key Nora', async () => {
+  const { createPiModelBackend } = await import('../src/providers/pi/models.ts');
+  const { url } = createPiModelBackend().authorize({
+    provider: 'openrouter',
+    redirectUri: 'https://example.invalid/api/models/oauth/callback',
+  });
+  assert.equal(new URL(url).searchParams.get('key_label'), 'Nora');
+});
+
+test('Anthropic catalog sends the OAuth session as a bearer token with the OAuth beta', async () => {
+  const { createPiModelBackend } = await import('../src/providers/pi/models.ts');
+  const seen: Array<Record<string, string>> = [];
+  const backend = createPiModelBackend({
+    fetch: (async (_url, init) => {
+      seen.push({ ...(init?.headers as Record<string, string>) });
+      return Response.json({ data: [{ id: 'claude-opus-5-5' }] });
+    }) as typeof fetch,
+  });
+  const [definition] = await backend.catalog('anthropic', 'oauth', {
+    type: 'oauth',
+    access: 'fixture-oat-access',
+    refresh: 'fixture-oat-refresh',
+    expires: Date.now() + 3600000,
+    accountId: 'fixture-account',
+  });
+  assert.ok(definition);
+  assert.equal(definition.choice.id, 'claude-opus-5-5');
+  assert.equal(seen[0]?.Authorization, 'Bearer fixture-oat-access');
+  assert.equal(seen[0]?.['anthropic-beta'], 'oauth-2025-04-20');
+  assert.equal(seen[0]?.['x-api-key'], undefined);
+});
+
+test('Anthropic catalog reports an expired OAuth session as a reconnect', async () => {
+  const { createPiModelBackend } = await import('../src/providers/pi/models.ts');
+  const { ModelAuthError } = await import('../src/ports/models.ts');
+  const backend = createPiModelBackend({
+    fetch: (async () => new Response('', { status: 401 })) as typeof fetch,
+  });
+  await assert.rejects(
+    backend.catalog('anthropic', 'oauth', {
+      type: 'oauth',
+      access: 'fixture-oat-access',
+      refresh: 'fixture-oat-refresh',
+      expires: Date.now() + 3600000,
+      accountId: 'fixture-account',
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof ModelAuthError);
+      assert.match(error.message, /session ended/);
+      assert.equal(error.requiresReconnect, true);
+      return true;
+    },
+  );
+});
+
+test('xAI catalog sends the OAuth session as a bearer token', async () => {
+  const { createPiModelBackend } = await import('../src/providers/pi/models.ts');
+  const seen: Array<Record<string, string>> = [];
+  const backend = createPiModelBackend({
+    fetch: (async (_url, init) => {
+      seen.push({ ...(init?.headers as Record<string, string>) });
+      return Response.json({ data: [{ id: 'grok-4.3' }] });
+    }) as typeof fetch,
+  });
+  const [definition] = await backend.catalog('xai', 'oauth', {
+    type: 'oauth',
+    access: 'fixture-xai-access',
+    refresh: 'fixture-xai-refresh',
+    expires: Date.now() + 3600000,
+    accountId: 'fixture-account',
+  });
+  assert.ok(definition);
+  assert.equal(definition.choice.id, 'grok-4.3');
+  assert.equal(seen[0]?.Authorization, 'Bearer fixture-xai-access');
+});
+
+test('Meta catalog returns its bundled models for an OAuth session without network', async () => {
+  const { createPiModelBackend } = await import('../src/providers/pi/models.ts');
+  const backend = createPiModelBackend({
+    fetch: (async () => {
+      throw new Error('No live catalog request is allowed.');
+    }) as typeof fetch,
+  });
+  const definitions = await backend.catalog('meta', 'oauth', {
+    type: 'oauth',
+    access: 'fixture-meta-key',
+    refresh: 'fixture-meta-identity',
+    expires: Date.now() + 3600000,
+    accountId: 'fixture-account',
+  });
+  assert.ok(definitions.length > 0);
+  assert.ok(definitions.every((definition) => definition.spec.provider === 'meta'));
+  assert.ok(definitions.some((definition) => definition.choice.id === 'muse-spark-1.3'));
+});
+
+test('Anthropic OAuth refresh maps a rejected grant to a reconnect', async (t) => {
+  const { createPiModelBackend } = await import('../src/providers/pi/models.ts');
+  const { ModelAuthError } = await import('../src/ports/models.ts');
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: 'invalid_grant' }, { status: 400 }),
+  );
+  const backend = createPiModelBackend();
+  await assert.rejects(
+    backend.refresh('anthropic', {
+      type: 'oauth',
+      access: 'fixture-oat-access',
+      refresh: 'fixture-oat-refresh',
+      expires: Date.now() - 1000,
+      accountId: 'fixture-account',
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof ModelAuthError);
+      assert.match(error.message, /session ended/);
+      assert.equal(error.requiresReconnect, true);
+      return true;
+    },
+  );
 });

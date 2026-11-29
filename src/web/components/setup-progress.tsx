@@ -101,9 +101,9 @@ export function SetupProgress({
       </div>
       <footer className="setup-progress-footer">
         <p className="setup-progress-note">
-          Your workspace, browser and data stay on{' '}
-          {local ? t('setup.thisComputer') : t('setup.yourServer')}. Your chosen AI providers
-          process requests; browsing and connected apps contact external services.
+          {t('setup.privacyNote', {
+            place: local ? t('setup.thisComputer') : t('setup.yourServer'),
+          })}
         </p>
         {footer}
       </footer>

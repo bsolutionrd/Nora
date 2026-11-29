@@ -5,6 +5,7 @@ import type {
   ModelEffort,
   ModelWorkspace,
   OpenAIRegion,
+  LibraryOAuthProvider,
 } from '../shared/models.ts';
 
 export type ModelCredential =
@@ -18,9 +19,9 @@ export type ModelCredential =
       access: string;
       refresh: string;
       expires: number;
-      accountId: string;
-      clientId: string;
-      idToken: string;
+      accountId?: string;
+      clientId?: string;
+      idToken?: string;
       email?: string;
     };
 
@@ -96,6 +97,13 @@ export interface ModelBackend {
     result: Promise<ModelCredential>;
     complete(callback: URL): void;
   }>;
+  signInProvider(input: { provider: LibraryOAuthProvider; signal: AbortSignal }): Promise<{
+    url?: string;
+    deviceCode?: { userCode: string; verificationUri: string; expiresInSeconds?: number };
+    state: string;
+    result: Promise<ModelCredential>;
+    complete(input: string): void;
+  }>;
   catalog(
     provider: ModelProvider,
     method: ModelMethod,
@@ -111,5 +119,5 @@ export interface ModelBackend {
     secret: Record<string, unknown>,
     callback: URL,
   ): Promise<ModelCredential>;
-  refresh(credential: ModelCredential): Promise<ModelCredential>;
+  refresh(provider: ModelProvider, credential: ModelCredential): Promise<ModelCredential>;
 }

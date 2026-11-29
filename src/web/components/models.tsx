@@ -25,6 +25,7 @@ import type {
 import { modelKeyError } from '../../shared/model-keys';
 import { appPages } from '../../shared/app-links';
 import {
+  isLibraryOAuthProvider,
   modelProviderInfo,
   modelProviderNames,
   modelProviders,
@@ -154,7 +155,9 @@ export function ModelKeyHelp({
   return (
     <>
       <p className={className}>
-        <a href={`https://${info.keyUrl}`} target="_blank" rel="noreferrer">{t('models.getApiKey')}</a>
+        <a href={`https://${info.keyUrl}`} target="_blank" rel="noreferrer">
+          {t('models.getApiKey')}
+        </a>
         {info.catalog === 'bundled' && ` ${t('models.accessChecked')}`}
       </p>
       {provider === 'google' && (
@@ -181,8 +184,7 @@ export function ModelKeyHelp({
       )}
       {provider === 'cloudflare-ai-gateway' && (
         <p className={className}>
-          {gatewayNote[0]}
-          {' '}
+          {gatewayNote[0]}{' '}
           <a
             href="https://developers.cloudflare.com/ai-gateway/configuration/authentication/"
             target="_blank"
@@ -197,6 +199,25 @@ export function ModelKeyHelp({
   );
 }
 
+function signInLabel(t: TranslateFn, provider: ModelProvider) {
+  switch (provider) {
+    case 'openai':
+      return t('models.signInChatGpt');
+    case 'openrouter':
+      return t('models.signInOpenRouter');
+    case 'anthropic':
+      return t('models.signInAnthropic');
+    case 'meta':
+      return t('models.signInMeta');
+    case 'kimi-coding':
+      return t('models.signInKimi');
+    case 'xai':
+      return t('models.signInXai');
+    default:
+      return t('models.connectAccount');
+  }
+}
+
 function providerDescription(t: TranslateFn, provider: ModelProvider) {
   switch (provider) {
     case 'openai':
@@ -205,6 +226,12 @@ function providerDescription(t: TranslateFn, provider: ModelProvider) {
       return t('models.provider.anthropic');
     case 'google':
       return t('models.provider.google');
+    case 'kimi-coding':
+      return t('models.provider.kimi');
+    case 'meta':
+      return t('models.provider.meta');
+    case 'xai':
+      return t('models.provider.xai');
     case 'openrouter':
       return t('models.provider.openrouter');
     case 'amazon-bedrock':
@@ -297,7 +324,9 @@ export function CloudKeyFields({
               disabled={disabled}
               onChange={(event) => onChange({ ...value, workspaceId: event.target.value })}
             >
-              <option value="" disabled>{t('models.chooseWorkspace')}</option>
+              <option value="" disabled>
+                {t('models.chooseWorkspace')}
+              </option>
               {workspaces.map((workspace) => (
                 <option key={workspace.id} value={workspace.id}>
                   {workspace.name}
@@ -308,10 +337,7 @@ export function CloudKeyFields({
         )}
         <details className="model-details">
           <summary>{t('models.enterWorkspaceId')}</summary>
-          <Field
-            label={t('models.workspaceId')}
-            hint={t('models.workspaceIdHint')}
-          >
+          <Field label={t('models.workspaceId')} hint={t('models.workspaceIdHint')}>
             <Input
               value={value.workspaceId}
               maxLength={100}
@@ -457,6 +483,14 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
   const [keyForm, setKeyForm] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [callback, setCallback] = useState('');
+  const [copiedCode, setCopiedCode] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
   const trigger = useRef<HTMLButtonElement>(null);
   const manageAdd = useRef<HTMLButtonElement>(null);
   const flow = useModelSignIn(models, () => {
@@ -641,7 +675,9 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
               setPanel({ type: 'providers' });
             }}
           >
-            <Plus size={16} />{t('models.dialogAdd')}</Button>
+            <Plus size={16} />
+            {t('models.dialogAdd')}
+          </Button>
         </div>
       )}
       {!panel && models.error && <Notice>{models.error}</Notice>}
@@ -698,7 +734,9 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                   </button>
                 ))}
                 {!listedProviders.length && (
-                  <p className="model-empty" role="status">{t('models.noMatchingProviders')}</p>
+                  <p className="model-empty" role="status">
+                    {t('models.noMatchingProviders')}
+                  </p>
                 )}
               </div>
             </>
@@ -807,7 +845,9 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                             variant="ghost"
                             size="icon"
                             title={t('models.removeConnection')}
-                            aria-label={t('models.removeConnectionFor', { name: connectionName(connection) })}
+                            aria-label={t('models.removeConnectionFor', {
+                              name: connectionName(connection),
+                            })}
                             disabled={busy}
                             onClick={() =>
                               void models
@@ -833,30 +873,26 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                   disabled={busy}
                   onClick={() => startConnection(panel.provider)}
                 >
-                  <Plus size={16} />{t('models.dialogAdd')}</Button>
+                  <Plus size={16} />
+                  {t('models.dialogAdd')}
+                </Button>
               </div>
             </>
           )}
           {panel?.type === 'connect' && !flow.signIn && (
             <>
-              {!keyForm && (panel.provider === 'openai' || panel.provider === 'openrouter') ? (
+              {!keyForm &&
+              (panel.provider === 'openai' ||
+                panel.provider === 'openrouter' ||
+                isLibraryOAuthProvider(panel.provider)) ? (
                 <div className="model-connect-methods">
                   <p>{providerDescription(t, panel.provider)}</p>
                   <Button
                     type="button"
                     disabled={busy}
-                    onClick={() =>
-                      void flow.connect(
-                        panel.provider as 'openai' | 'openrouter',
-                        panel.connectionId,
-                      )
-                    }
+                    onClick={() => void flow.connect(panel.provider, panel.connectionId)}
                   >
-                    {panel.connectionId
-                      ? t('models.reconnect')
-                      : panel.provider === 'openai'
-                        ? t('models.signInChatGpt')
-                        : t('models.signInOpenRouter')}
+                    {panel.connectionId ? t('models.reconnect') : signInLabel(t, panel.provider)}
                   </Button>
                   <Button
                     type="button"
@@ -864,7 +900,9 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                     disabled={busy}
                     onClick={() => setKeyForm(true)}
                   >
-                    <KeyRound size={16} />{t('models.useApiKey')}</Button>
+                    <KeyRound size={16} />
+                    {t('models.useApiKey')}
+                  </Button>
                 </div>
               ) : (
                 <form
@@ -901,7 +939,13 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                     }}
                     disabled={busy}
                   />
-                  <Field label={panel.provider === 'compatible' ? t('models.apiKeyOptional') : t('models.apiKey')}>
+                  <Field
+                    label={
+                      panel.provider === 'compatible'
+                        ? t('models.apiKeyOptional')
+                        : t('models.apiKey')
+                    }
+                  >
                     <Input
                       type="password"
                       value={key}
@@ -948,43 +992,118 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
           )}
           {flow.signIn && (
             <div className="model-sign-in">
-              <p>{t('models.finishSignInBrowser')}</p>
-              <div className="model-service-actions">
-                <Button type="button" variant="secondary" size="sm" onClick={flow.reopen}>{t('models.openSignIn')}<ExternalLink size={16} />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={flow.pending || models.busy}
-                  onClick={() =>
-                    void flow.cancel().then((done) => {
-                      if (done) setCallback('');
-                    })
-                  }
-                >{t('models.cancelSignIn')}</Button>
-              </div>
-              <details className="model-details">
-                <summary>{t('models.browserDidntReturn')}</summary>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void flow.complete(callback);
-                  }}
-                >
-                  <Field label={t('models.callbackUrl')}>
-                    <Input
-                      value={callback}
-                      autoComplete="off"
-                      disabled={models.busy}
-                      onChange={(event) => setCallback(event.target.value)}
-                      required
-                      type="url"
-                    />
-                  </Field>
-                  <Button type="submit" size="sm" disabled={models.busy || !callback.trim()}>{t('models.completeSignIn')}</Button>
-                </form>
-              </details>
+              {flow.signIn.deviceCode ? (
+                <>
+                  <p>
+                    {t('models.finishSignInDevice', {
+                      name: modelProviderNames[flow.signIn.provider],
+                    })}
+                  </p>
+                  <div className="model-device-code">
+                    <span className="model-device-code-value">
+                      {flow.signIn.deviceCode.userCode}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        const code = flow.signIn?.deviceCode?.userCode;
+                        if (!code) return;
+                        void navigator.clipboard
+                          .writeText(code)
+                          .then(() => {
+                            setCopiedCode(true);
+                            if (copiedTimer.current) clearTimeout(copiedTimer.current);
+                            copiedTimer.current = setTimeout(() => setCopiedCode(false), 2000);
+                          })
+                          .catch(() => {});
+                      }}
+                    >
+                      {copiedCode ? t('models.codeCopied') : t('models.copyCode')}
+                    </Button>
+                  </div>
+                  <div className="model-service-actions">
+                    <Button type="button" variant="secondary" size="sm" onClick={flow.reopen}>
+                      {t('models.openVerificationPage')}
+                      <ExternalLink size={16} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={flow.pending || models.busy}
+                      onClick={() =>
+                        void flow.cancel().then((done) => {
+                          if (done) {
+                            setCallback('');
+                            setCopiedCode(false);
+                          }
+                        })
+                      }
+                    >
+                      {t('models.cancelSignIn')}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>{t('models.finishSignInBrowser')}</p>
+                  <div className="model-service-actions">
+                    <Button type="button" variant="secondary" size="sm" onClick={flow.reopen}>
+                      {t('models.openSignIn')}
+                      <ExternalLink size={16} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={flow.pending || models.busy}
+                      onClick={() =>
+                        void flow.cancel().then((done) => {
+                          if (done) setCallback('');
+                        })
+                      }
+                    >
+                      {t('models.cancelSignIn')}
+                    </Button>
+                  </div>
+                  <details className="model-details">
+                    <summary>{t('models.browserDidntReturn')}</summary>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void flow.complete(callback);
+                      }}
+                    >
+                      <Field
+                        label={
+                          isLibraryOAuthProvider(flow.signIn.provider)
+                            ? t('models.pasteCodeLabel')
+                            : t('models.callbackUrl')
+                        }
+                      >
+                        <Input
+                          value={callback}
+                          autoComplete="off"
+                          disabled={models.busy}
+                          onChange={(event) => setCallback(event.target.value)}
+                          required
+                          type={isLibraryOAuthProvider(flow.signIn.provider) ? 'text' : 'url'}
+                          placeholder={
+                            isLibraryOAuthProvider(flow.signIn.provider)
+                              ? t('models.pasteCodePlaceholder')
+                              : undefined
+                          }
+                        />
+                      </Field>
+                      <Button type="submit" size="sm" disabled={models.busy || !callback.trim()}>
+                        {t('models.completeSignIn')}
+                      </Button>
+                    </form>
+                  </details>
+                </>
+              )}
             </div>
           )}
           {models.error && !(panel?.type === 'connect' && keyForm && !flow.signIn && keyError) && (
@@ -1476,7 +1595,9 @@ export function ModelPicker({
                         <span className="model-option-heading">
                           <strong>{item.name}</strong>
                           {recommended && (
-                            <span className="model-option-recommended">{t('models.recommended')}</span>
+                            <span className="model-option-recommended">
+                              {t('models.recommended')}
+                            </span>
                           )}
                         </span>
                         {source.provider === 'google' && item.id === 'gemini-4-argon' && (

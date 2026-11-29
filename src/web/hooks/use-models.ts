@@ -6,6 +6,7 @@ import type {
   ModelsResponse,
   ModelWorkspace,
 } from '../../shared/models';
+import { isLibraryOAuthProvider } from '../../shared/models';
 import { usePageData } from './use-page-data';
 import { defaultEffort, defaultModel } from '../../shared/model-defaults';
 import { ApiError, api, errorMessage, post } from '../lib/api';
@@ -96,10 +97,7 @@ export function useModels() {
       return true;
     } catch (cause) {
       setFailure({
-        message:
-          cause instanceof ApiError
-            ? errorMessage(cause)
-            : tNow('models.changeNotSaved'),
+        message: cause instanceof ApiError ? errorMessage(cause) : tNow('models.changeNotSaved'),
         path,
       });
       if (path === '/api/models/keys' && cause instanceof ApiError && cause.workspaces)
@@ -148,15 +146,13 @@ export function recommendedModel(source: ModelConnection) {
   return defaultModel(source.provider, source.models, source.method);
 }
 
-export function useModelSignIn(
-  models: Models,
-  connected?: (provider: 'openai' | 'openrouter') => void,
-) {
+export function useModelSignIn(models: Models, connected?: (provider: ModelProvider) => void) {
   const [pending, setPending] = useState(false);
   const [signIn, setSignIn] = useState<{
-    url: string;
+    url?: string;
+    deviceCode?: { userCode: string; verificationUri: string; expiresInSeconds?: number };
     attempt: string;
-    provider: 'openai' | 'openrouter';
+    provider: ModelProvider;
   } | null>(null);
   const activeAttempt = useRef<string | null>(null);
   const mounted = useRef(true);
@@ -234,7 +230,7 @@ export function useModelSignIn(
       if (mounted.current) setPending(false);
     }
   }
-  async function connect(provider: 'openai' | 'openrouter', connectionId?: string) {
+  async function connect(provider: ModelProvider, connectionId?: string) {
     if (pending || signIn) return;
     const desktop = desktopLinksAvailable();
     const popup = desktop ? null : window.open('about:blank', '_blank');
@@ -242,7 +238,11 @@ export function useModelSignIn(
     setPending(true);
     models.setError('');
     try {
-      const response = await post<{ url: string; attempt: string }>('/api/models/oauth', {
+      const response = await post<{
+        url?: string;
+        deviceCode?: { userCode: string; verificationUri: string; expiresInSeconds?: number };
+        attempt: string;
+      }>('/api/models/oauth', {
         provider,
         connectionId,
       });
@@ -251,6 +251,11 @@ export function useModelSignIn(
         await api(`/api/models/oauth/${response.attempt}`, { method: 'DELETE' });
         activeAttempt.current = null;
         popup?.close();
+        return;
+      }
+      if (!response.url) {
+        popup?.close();
+        setSignIn({ deviceCode: response.deviceCode, attempt: response.attempt, provider });
         return;
       }
       const url = connectionUrl(response.url, window.location.origin);
@@ -275,13 +280,26 @@ export function useModelSignIn(
   }
   function reopen() {
     if (!signIn) return;
+    const target = signIn.deviceCode?.verificationUri ?? signIn.url;
+    if (!target) return;
     if (desktopLinksAvailable())
-      void openConnection(signIn.url).catch((cause) => models.setError(errorMessage(cause)));
-    else window.open(signIn.url, '_blank', 'noopener,noreferrer');
+      void openConnection(target).catch((cause) => models.setError(errorMessage(cause)));
+    else window.open(target, '_blank', 'noopener,noreferrer');
   }
-  async function complete(url: string) {
+  async function complete(value: string) {
     const provider = signIn?.provider;
-    const saved = await models.change('/api/models/oauth/complete', 'POST', { url });
+    if (!signIn) return false;
+    let body: { url: string } | { attempt: string; code: string };
+    if (provider && isLibraryOAuthProvider(provider)) {
+      body = { attempt: signIn.attempt, code: value };
+    } else {
+      try {
+        body = { url: new URL(value).toString() };
+      } catch {
+        body = { attempt: signIn.attempt, code: value };
+      }
+    }
+    const saved = await models.change('/api/models/oauth/complete', 'POST', body);
     if (saved) {
       finish();
       if (provider) onConnected.current?.(provider);

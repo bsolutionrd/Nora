@@ -6318,7 +6318,10 @@ describe('model connections', { skip: !process.env.TEST_DATABASE_URL }, () => {
           idToken: 'fixture-id-token',
         };
       },
-      async refresh(value: import('../src/ports/models.ts').ModelCredential) {
+      async refresh(
+        _provider: import('../src/shared/models.ts').ModelProvider,
+        value: import('../src/ports/models.ts').ModelCredential,
+      ) {
         if (value.type !== 'oauth') throw new Error('Expected an account credential.');
         refreshes++;
         entered();
@@ -6393,6 +6396,7 @@ describe('model connections', { skip: !process.env.TEST_DATABASE_URL }, () => {
     assert.equal(refreshes, 1);
     const id = owner.view().connections[0].id;
     const reconnectSignIn = await owner.start('openai', id);
+    assert.ok(reconnectSignIn.url);
     const reconnect = new URL(reconnectSignIn.url);
     await restored.remove(id);
     await assert.rejects(
@@ -8047,7 +8051,7 @@ describe('persisted setting analytics privacy', { skip: !process.env.TEST_DATABA
         time_zone text,quiet_start text NOT NULL DEFAULT '22:00',quiet_end text NOT NULL DEFAULT '08:00',
         quiet_hours_enabled boolean NOT NULL DEFAULT true,locale text,hour_cycle text NOT NULL DEFAULT 'auto',
         speech_voice text,speech_reply text NOT NULL DEFAULT 'auto',proactive_paused boolean NOT NULL DEFAULT false,
-        local_files_enabled boolean NOT NULL DEFAULT false,reply_language text NOT NULL DEFAULT 'es')`);
+        local_files_enabled boolean NOT NULL DEFAULT false)`);
     const captured: Parameters<ProductAnalytics['capture']>[0][] = [];
     const analytics = await createAnalytics({
       provider: { capture: (event) => captured.push(event), shutdown: async () => {} },

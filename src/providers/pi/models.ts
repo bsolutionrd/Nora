@@ -10,7 +10,10 @@ import {
   isRetryableAssistantError,
   type Api,
   type AssistantMessage,
+  type AuthInteraction,
+  type AuthPrompt,
   type Context,
+  type Credential as PiCredential,
   type Model,
   type CredentialStore,
 } from '@earendil-works/pi-ai';
@@ -38,9 +41,11 @@ import type {
 import {
   bedrockRegionPattern,
   boundedPrice,
+  isLibraryOAuthProvider,
   modelPricingSignature,
   modelProviders,
   modelProviderNames,
+  type LibraryOAuthProvider,
   type ModelProvider,
   type ModelMethod,
 } from '../../shared/models.ts';
@@ -218,6 +223,85 @@ function lmStudioModel(model: z.infer<typeof lmStudioModelSchema>) {
   };
 }
 
+const libraryOAuthCredentialSchema = z.object({
+  type: z.literal('oauth'),
+  access: z.string().min(1).max(32000),
+  refresh: z.string().min(1).max(32000),
+  expires: z.number().positive().finite(),
+});
+
+export function toLibraryOAuthCredential(value: unknown): ModelCredential {
+  const parsed = libraryOAuthCredentialSchema.safeParse(value);
+  if (!parsed.success) throw new Error('This sign-in did not return a usable session.');
+  return {
+    type: 'oauth',
+    access: parsed.data.access,
+    refresh: parsed.data.refresh,
+    expires: parsed.data.expires,
+    accountId: randomUUID(),
+  };
+}
+
+export type LibraryOAuthStart =
+  | { url: string }
+  | { deviceCode: { userCode: string; verificationUri: string; expiresInSeconds?: number } };
+
+export function createLibraryOAuthBridge(signal: AbortSignal) {
+  let resolveStarted!: (start: LibraryOAuthStart) => void;
+  let rejectStarted!: (error: Error) => void;
+  const started = new Promise<LibraryOAuthStart>((resolve, reject) => {
+    resolveStarted = resolve;
+    rejectStarted = reject;
+  });
+  if (signal.aborted) rejectStarted(signal.reason as Error);
+  signal.addEventListener('abort', () => rejectStarted(signal.reason as Error), { once: true });
+  let resolveManualCode!: (input: string) => void;
+  const manualCode = new Promise<string>((resolve) => {
+    resolveManualCode = resolve;
+  });
+  const interaction: AuthInteraction = {
+    signal,
+    prompt: async (prompt: AuthPrompt) => {
+      if (prompt.type === 'select') {
+        const choice =
+          prompt.options.find((option) => option.id === 'browser') ?? prompt.options[0];
+        if (!choice) throw new Error('This sign-in did not offer a way to continue.');
+        return choice.id;
+      }
+      if (prompt.type === 'manual_code') {
+        if (prompt.signal) {
+          return await Promise.race([
+            manualCode,
+            new Promise<string>((_resolve, reject) => {
+              prompt.signal!.addEventListener('abort', () => reject(new Error('Login cancelled')), {
+                once: true,
+              });
+            }),
+          ]);
+        }
+        return await manualCode;
+      }
+      throw new Error('This sign-in step is not supported.');
+    },
+    notify: (event) => {
+      if (event.type === 'auth_url') resolveStarted({ url: event.url });
+      if (event.type === 'device_code')
+        resolveStarted({
+          deviceCode: {
+            userCode: event.userCode,
+            verificationUri: event.verificationUri,
+            ...(event.expiresInSeconds ? { expiresInSeconds: event.expiresInSeconds } : {}),
+          },
+        });
+    },
+  };
+  return {
+    interaction,
+    started,
+    complete: (input: string) => resolveManualCode(input),
+  };
+}
+
 export function createPiModelBackend(options: { fetch?: typeof fetch } = {}): ModelBackend {
   const request = options.fetch ?? nodFetch;
   let catalogRuntime: Promise<ModelRuntime> | undefined;
@@ -227,6 +311,30 @@ export function createPiModelBackend(options: { fetch?: typeof fetch } = {}): Mo
       refreshOnCreate: false,
       allowModelNetwork: false,
     }));
+  const loginRuntime = (provider: LibraryOAuthProvider) => {
+    let stored: PiCredential | undefined;
+    const credentials: CredentialStore = {
+      async read() {
+        return stored;
+      },
+      async list() {
+        return stored ? [{ providerId: provider, type: stored.type }] : [];
+      },
+      async modify(_providerId, fn) {
+        stored = await fn(stored);
+        return stored;
+      },
+      async delete() {
+        stored = undefined;
+      },
+    };
+    return ModelRuntime.create({
+      credentials,
+      modelsPath: null,
+      refreshOnCreate: false,
+      allowModelNetwork: false,
+    });
+  };
   async function jsonResponse(
     response: Response,
     service = 'Model discovery',
@@ -822,35 +930,50 @@ export function createPiModelBackend(options: { fetch?: typeof fetch } = {}): Mo
           : `${method === 'api_key' && credential.type === 'api_key' ? openAIBaseUrl(credential.region) : resource}/models`;
       const headers: Record<string, string> =
         provider === 'anthropic'
-          ? {
-              'x-api-key': key,
-              'anthropic-version': '2023-06-01',
-              ...(credential.type === 'api_key' && credential.workspaceId
-                ? { 'anthropic-workspace-id': credential.workspaceId }
-                : {}),
-            }
+          ? credential.type === 'oauth'
+            ? {
+                Authorization: `Bearer ${key}`,
+                'anthropic-version': '2023-06-01',
+                'anthropic-beta': 'oauth-2025-04-20',
+              }
+            : {
+                'x-api-key': key,
+                'anthropic-version': '2023-06-01',
+                ...(credential.workspaceId
+                  ? { 'anthropic-workspace-id': credential.workspaceId }
+                  : {}),
+              }
           : { Authorization: `Bearer ${key}` };
       const accepted = async (response: Response) => {
         if (provider === 'openai' && method === 'api_key') return response;
         if (provider === 'anthropic' && response.status === 400) {
           await response.body?.cancel();
           throw new AnthropicBadRequest(
-            'Anthropic didn’t accept this connection. Check the API key and Workspace ID in the Claude Console. Keys that aren’t scoped to one workspace need a Workspace ID.',
+            credential.type === 'oauth'
+              ? 'Anthropic didn’t accept this session. Reconnect the Claude account.'
+              : 'Anthropic didn’t accept this connection. Check the API key and Workspace ID in the Claude Console. Keys that aren’t scoped to one workspace need a Workspace ID.',
           );
         }
         if (provider === 'anthropic' && [403, 404].includes(response.status)) {
           await response.body?.cancel();
           throw new ModelAuthError(
-            'Anthropic denied access. Check that the key can use this workspace and list its models.',
+            credential.type === 'oauth'
+              ? 'Anthropic denied access for this session. Reconnect the Claude account.'
+              : 'Anthropic denied access. Check that the key can use this workspace and list its models.',
           );
         }
         if (response.status !== 401) return response;
         await response.body?.cancel();
         throw method === 'subscription'
           ? new ModelAuthError(reconnectChatGpt, true)
-          : new ModelAuthError(
-              `${modelProviderNames[provider]} didn’t accept this API key. Check it and try again.`,
-            );
+          : method === 'oauth'
+            ? new ModelAuthError(
+                `${modelProviderNames[provider]} session ended. Reconnect the account.`,
+                true,
+              )
+            : new ModelAuthError(
+                `${modelProviderNames[provider]} didn’t accept this API key. Check it and try again.`,
+              );
       };
       if (provider === 'openrouter') {
         const account = z
@@ -996,7 +1119,7 @@ export function createPiModelBackend(options: { fetch?: typeof fetch } = {}): Mo
         state,
         code_challenge: challenge,
         code_challenge_method: 'S256',
-        key_label: 'Nod',
+        key_label: 'Nora',
       }).toString();
       return { url: url.toString(), state, secret: { state, verifier, redirectUri } };
     },
@@ -1027,34 +1150,90 @@ export function createPiModelBackend(options: { fetch?: typeof fetch } = {}): Mo
       );
       return { type: 'api_key', key: result.key };
     },
-    async refresh(credential) {
+    async signInProvider({ provider, signal }) {
+      const runtime = await loginRuntime(provider);
+      const bridge = createLibraryOAuthBridge(signal);
+      const state = random();
+      const login = runtime.login(provider, 'oauth', bridge.interaction, { agentName: 'Nora' });
+      const start = await Promise.race([
+        bridge.started,
+        login.then(() => {
+          throw new Error('This sign-in ended before it started.');
+        }),
+      ]);
+      const result = login.then((credential) => toLibraryOAuthCredential(credential));
+      result.catch(() => {});
+      return { ...start, state, result, complete: bridge.complete };
+    },
+    async refresh(provider, credential) {
       if (credential.type !== 'oauth') return credential;
-      const current = chatgptCredential(credential);
-      try {
-        const token = await tokens(
-          {
-            grant_type: 'refresh_token',
-            client_id: current.clientId,
-            refresh_token: current.refresh,
-          },
-          AbortSignal.timeout(15000),
-        );
-        return {
-          ...current,
-          access: token.access_token,
-          refresh: token.refresh_token,
-          expires: Date.now() + token.expires_in * 1000,
-        };
-      } catch (error) {
-        if (error instanceof ModelAuthError) throw error;
-        const terminal =
-          error instanceof TokenRejected && [400, 401, 403].includes(error.statusCode);
-        throw new ModelAuthError(
-          terminal ? reconnectChatGpt : 'ChatGPT is temporarily unavailable. Try again.',
-          terminal,
-          { cause: error },
-        );
+      if (provider === 'openai') {
+        const current = chatgptCredential(credential);
+        try {
+          const token = await tokens(
+            {
+              grant_type: 'refresh_token',
+              client_id: current.clientId,
+              refresh_token: current.refresh,
+            },
+            AbortSignal.timeout(15000),
+          );
+          return {
+            ...current,
+            access: token.access_token,
+            refresh: token.refresh_token,
+            expires: Date.now() + token.expires_in * 1000,
+          };
+        } catch (error) {
+          if (error instanceof ModelAuthError) throw error;
+          const terminal =
+            error instanceof TokenRejected && [400, 401, 403].includes(error.statusCode);
+          throw new ModelAuthError(
+            terminal ? reconnectChatGpt : 'ChatGPT is temporarily unavailable. Try again.',
+            terminal,
+            { cause: error },
+          );
+        }
       }
+      if (isLibraryOAuthProvider(provider)) {
+        const runtime = await loginRuntime(provider);
+        const target = runtime.getProvider(provider);
+        const oauth = target?.auth?.oauth;
+        if (!oauth)
+          throw new ModelAuthError(
+            `${modelProviderNames[provider]} does not support reconnecting this session. Reconnect the account.`,
+            true,
+          );
+        try {
+          const refreshed = await oauth.refresh(
+            {
+              type: 'oauth',
+              access: credential.access,
+              refresh: credential.refresh,
+              expires: credential.expires,
+            },
+            AbortSignal.timeout(15000),
+          );
+          return {
+            ...credential,
+            access: refreshed.access,
+            refresh: refreshed.refresh,
+            expires: refreshed.expires,
+          };
+        } catch (error) {
+          if (error instanceof ModelAuthError) throw error;
+          const message = error instanceof Error ? error.message : '';
+          const terminal = /invalid_grant|status=(400|401|403)/.test(message);
+          throw new ModelAuthError(
+            terminal
+              ? `${modelProviderNames[provider]} session ended. Reconnect the account.`
+              : `${modelProviderNames[provider]} is temporarily unavailable. Try again.`,
+            terminal,
+            { cause: error },
+          );
+        }
+      }
+      return credential;
     },
   };
 }
@@ -1153,8 +1332,16 @@ export async function createPiModelRuntime(
         for (const secret of [value.access, value.refresh, value.idToken]) secrets.add(secret);
         return { type: 'oauth', access: value.access, refresh: '', expires: value.expires };
       }
-      if (credential.type === 'oauth')
+      if (credential.type === 'oauth') {
+        if (isLibraryOAuthProvider(provider))
+          return {
+            type: 'oauth',
+            access: credential.access,
+            refresh: credential.refresh,
+            expires: credential.expires,
+          };
         throw new Error('The selected model connection is unavailable.');
+      }
       if (credential.key) secrets.add(credential.key);
       if (provider === 'anthropic' && credential.type === 'api_key')
         return {
@@ -1188,7 +1375,13 @@ export async function createPiModelRuntime(
       return { type: 'api_key', key: credential.key || keyless };
     },
     async list() {
-      return [{ providerId: provider, type: subscription ? 'oauth' : 'api_key' }];
+      const credential = await access.read().catch(() => undefined);
+      return [
+        {
+          providerId: provider,
+          type: subscription || credential?.type === 'oauth' ? 'oauth' : 'api_key',
+        },
+      ];
     },
     async modify() {
       throw new Error('Model credentials are managed by Nod.');
